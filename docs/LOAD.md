@@ -1,9 +1,9 @@
 <!-- Measured timing and load results for the voxel park. -->
 # Measurements
 
-The browser, device and WebSocket measurements below are from 2026-12-16 on one Apple Silicon laptop.
-The CPU benchmarks and the separate in-process verification were run on 2026-12-17.
-The browser used ANGLE Metal on Chromium. The relay ran locally through `wrangler dev`.
+The local browser, device and WebSocket measurements are from 2026-12-16 on one Apple Silicon laptop.
+The local browser used ANGLE Metal on Chromium. The relay ran locally through `wrangler dev`.
+The CPU benchmarks, in-process verification and hosted CI run are from 2026-12-17.
 Loopback results do not include public network latency or Cloudflare scheduling.
 Each result is one run. Do not treat it as a confidence interval or a production guarantee.
 
@@ -48,8 +48,8 @@ All four functional checks passed in the production preview:
 
 The last full browser run failed both frame assertions. Keep the thresholds and all intervals intact.
 On 2026-12-17 the production preview passed a separate Chromium check of the first tour stop, the About me dialog and Escape back to that stop.
-The isolated browser suite could not start its local relay on this run because binding a loopback socket was denied.
-Rerun the complete suite on the final revision before release.
+[GitHub Actions run 50110913674](https://github.com/asigdel29/minecraft-world/actions/runs/50110913674) passed all four functional journeys in Chromium against a fresh local relay.
+The hosted job excludes the two display-dependent measurements. Run the full frame suite separately on suitable hardware.
 
 ## Relay load
 
@@ -68,6 +68,21 @@ All four waves converged with 100% delivery.
 Movement fan-out is quadratic before grouping.
 The relay groups poses only in rooms with at least 32 sockets, for at most eight milliseconds or 128 samples.
 Edits bypass that queue. This explains the lower edit latency at 50 and 100 clients.
+
+### Hosted WebSocket verification
+
+[The Ubuntu integration job](https://github.com/asigdel29/minecraft-world/actions/runs/50110913674/job/154507318663) ran the same four waves against Wrangler on loopback.
+All clients sustained 20 Hz and converged with their SQLite snapshot. The table shows sender-to-recipient delivery, excluding rendering time.
+
+| Clients | Movement p50 / p95 / p99 | Edit p50 / p95 / p99 | Delivery |
+| ---: | --- | --- | --- |
+| 10 | 1.51 / 125.98 / 240.20 ms | 2.50 / 160.33 / 290.14 ms | 100% |
+| 25 | 4.90 / 10.26 / 30.90 ms | 6.76 / 12.89 / 79.79 ms | 100% |
+| 50 | 9.34 / 70.50 / 245.22 ms | 4.33 / 56.69 / 214.24 ms | 100% |
+| 100 | 20.24 / 444.36 / 710.31 ms | 15.69 / 433.55 / 704.38 ms | 100% |
+
+At 100 clients the hosted p99 edit time exceeded the laptop result by 671.70 ms. Delivery checks measure completeness and ordering. They do not enforce a latency ceiling.
+[Issue #153](https://github.com/asigdel29/minecraft-world/issues/153) tracks repeat measurements and capacity limits.
 
 ### Supplemental in-process check
 

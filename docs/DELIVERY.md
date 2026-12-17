@@ -19,8 +19,8 @@ Profile rendering and uploads if the thresholds still fail. Keep the assertions 
 
 [Track issue #149](https://github.com/asigdel29/minecraft-world/issues/149)
 
-The 2026-12-17 audit before the last dependency cleanup reported 1 low, 16 moderate, 16 high and 4 critical findings.
-The final lockfile still needs a fresh audit. Two unused runtime dependencies have since been removed.
+The 2026-12-17 [CI install](https://github.com/asigdel29/minecraft-world/actions/runs/50110913674/job/154507319440) confirmed 1 low, 16 moderate, 16 high and 4 critical findings after dependency cleanup.
+The runner also warned that the checkout and setup-node actions target a deprecated Node runtime.
 
 Run `npm ci`, `npm audit --json` and `npm audit --omit=dev --json` against the final lockfile.
 Separate production exposure from development tooling. Review upgrades individually, rerun the complete gate and record the remaining advisories and disposition.
@@ -54,7 +54,7 @@ Decide which rules the public creative park needs. If enforcement changes, cover
 
 [Track issue #153](https://github.com/asigdel29/minecraft-world/issues/153)
 
-The local 100-client check does not set a production capacity. Per-socket limits leave aggregate traffic unbounded and pose delivery grows quadratically.
+The 100-client edit p99 was 704.38 ms on the hosted runner and 32.68 ms on the laptop. Both delivered every update. Neither measurement establishes production capacity. Per-socket limits leave aggregate traffic unbounded and pose delivery grows quadratically.
 Measure room CPU, memory, egress and delivery at representative latencies in an isolated environment.
 Record a supported occupancy, handling for excess connections and an operational alert threshold before increasing traffic.
 

@@ -99,9 +99,10 @@ The local checks below passed on 2026-12-17.
 - Chromium production preview, first tour print, open About me, Escape back to the tour
 - In-process delivery and SQLite convergence with 10, 25, 50 and 100 clients
 
-The earlier full run passed all four functional browser checks and the WebSocket load gate.
+[Hosted CI](https://github.com/asigdel29/minecraft-world/actions/runs/50110913674) passed all four functional Chromium journeys and the real WebSocket load gate.
+At 100 clients the hosted edit p99 reached 704.38 ms. The load gate verifies convergence and delivery, so it can pass despite high latency.
 The last strict frame measurements remain red. See [measurements and verification dates](docs/LOAD.md).
-Repeat the full WebSocket, browser and device checks on the final commit before release.
+Pull requests run the browser journeys and WebSocket load waves. Repeat device and strict frame checks on the release candidate.
 
 ## Remaining work
 

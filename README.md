@@ -66,6 +66,8 @@ npx playwright install chromium
 npm run e2e
 ```
 
+Pull requests run the four functional Chromium journeys and a separate relay load test.
+Run the full suite on a high-refresh display for the two additional frame measurements.
 The browser tests create a separate relay and a new local database for each run.
 They test pixels, movement, pointer lock, camera modes, protected prints, navigation, shared edits, reload and visitor departure.
 The frame tests retain all intervals over ten seconds with Auto quality off.
