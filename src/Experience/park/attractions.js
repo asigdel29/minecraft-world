@@ -8,21 +8,13 @@
 // attraction placement check, so attractions and the walkable area cannot
 // drift apart.
 
-// Walkable world extents, in world units. Derived from the baked lawn the
-// character controller already clamps to (Player.jsx BOUNDS) so behaviour is
-// unchanged; when the park island manifest lands this should be re-derived
-// from it, the same way terrain derives WORLD_EXTENTS from its chunk manifest.
+// The park occupies the flat centre. Hills start beyond these limits.
 export const PARK_BOUNDS = { minX: -45, maxX: 45, minZ: -50, maxZ: 55 };
 
-// The visitor spawn point on the lawn, [x, z] — the y is terrain height and
-// stays in Player.jsx, which drops the character on mount. Declared here so
-// the GLB load order (see attractionsByProximity) and the player start cannot
-// drift apart.
+// Spawn on the plaza path. The voxel grid supplies the floor height.
 export const PARK_SPAWN = [0, 20];
 
-// The seven attractions (LOR-2423 spec). `position` is [x, ground, z]; the y
-// entry is a manifest placeholder (0) — markers drop to the terrain height at
-// mount, so the scene stays correct when the ground under an attraction moves.
+// Each structure takes its horizontal origin from [x, ground, z].
 export const ATTRACTIONS = [
   {
     id: "agent-arcade",

@@ -1,0 +1,20 @@
+// Paper, vinyl and ink are shared across the title, game controls and gallery.
+:root {
+  --ink: #2b2041;
+  --paper: #fffbf1;
+  --lime: #c3fa64;
+  --candy: #ff84aa;
+  --butter: #ffe468;
+  --ice: #a0eaff;
+  --display: "Titan One", fantasy;
+  --text: "DM Sans Variable", sans-serif;
+  --stroke: 3px solid var(--ink);
+  --edge: clamp(16px, 2.25vw, 36px);
+  --top: max(env(safe-area-inset-top), var(--edge));
+  --left: max(env(safe-area-inset-left), var(--edge));
+  --right: max(env(safe-area-inset-right), var(--edge));
+  --bottom: max(env(safe-area-inset-bottom), var(--edge));
+  --press: 120ms cubic-bezier(.23, 1, .32, 1);
+  --shadow: 0 4px 0 var(--ink);
+  --veil: rgb(31 19 50 / 52%);
+}
