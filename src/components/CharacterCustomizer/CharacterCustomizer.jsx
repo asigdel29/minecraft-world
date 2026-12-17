@@ -4,14 +4,14 @@ import "./CharacterCustomizer.scss";
 import { useCharacterStore } from "../../Experience/stores/characterStore";
 import { playSound } from "../../utils/audioSystem";
 
-// Minecraft-palette swatch colors for each body zone.
+// The default courier and the park palette share these swatches.
 const PALETTE = [
   "#c8a07a", "#e0ac69", "#f1c27d", "#ffdbac", // skin tones
   "#6b4226", "#3b2014", "#1a0e07", "#f5f5dc", // browns & cream
-  "#00a8a8", "#2d89ef", "#3b3b9a", "#7b2ff7", // blues & purples
+  "#00a8a8", "#2d89ef", "#594386", "#7b2ff7", // blues & purples
   "#da3b01", "#ff6f3c", "#ffd700", "#ffe16b", // reds & yellows
   "#388e3c", "#81c784", "#e0e0e0", "#4c4c4c", // greens & grays
-  "#ff69b4", "#ffffff", "#1a1a1a", "#000000", // pinks, white, blacks
+  "#ff638c", "#ffffff", "#1a1a1a", "#000000", // pinks, white, blacks
 ];
 
 // Pixel-art style character preview rendered as pure CSS boxes (no 3D canvas
@@ -51,7 +51,8 @@ function SwatchPicker({ label, value, onChange }) {
             className={`swatch ${c === value ? "swatch--active" : ""}`}
             style={{ backgroundColor: c }}
             onClick={() => onChange(c)}
-            aria-label={`Select color ${c}`}
+            aria-label={`${label} ${c}`}
+            aria-pressed={c === value}
           />
         ))}
       </div>
@@ -97,7 +98,7 @@ export default function CharacterCustomizer({ onDone }) {
               className="name-input"
               type="text"
               maxLength={16}
-              placeholder="steve"
+              placeholder="Guest"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="off"
@@ -122,7 +123,7 @@ export default function CharacterCustomizer({ onDone }) {
           />
 
           <button className="save-btn" onClick={handleSave}>
-            save &amp; play
+            Save character
           </button>
         </div>
       </div>
