@@ -15,14 +15,14 @@ Use the complete stack for play and release checks. The early branches have temp
 
 | Branch | PR base | Scope | Unit tests passed |
 | --- | --- | --- | ---: |
-| `anu/voxel-core` | `develop` | Seeded world, textures, lighting, mesh streaming and flight preview | 152 |
-| `anu/voxel-player` | `anu/voxel-core` | Player, solo editing, input, inventory and menus | 165 |
-| `anu/voxel-park` | `anu/voxel-player` | Gallery, attractions, protected prints, navigation and legacy cleanup | 120 |
-| `anu/multiplayer-v2` | `anu/voxel-park` | Room protocol, presence, persistence and reconciliation | 138 |
-| `anu/voxel-perf-e2e` | `anu/multiplayer-v2` | Browser and load checks, benchmarks, CI and docs | 138 |
+| [`anu/voxel-core` • #143](https://github.com/asigdel29/minecraft-world/pull/143) | `develop` | Seeded world, textures, lighting, mesh streaming and flight preview | 152 |
+| [`anu/voxel-player` • #144](https://github.com/asigdel29/minecraft-world/pull/144) | `anu/voxel-core` | Player, solo editing, input, inventory and menus | 165 |
+| [`anu/voxel-park` • #145](https://github.com/asigdel29/minecraft-world/pull/145) | `anu/voxel-player` | Gallery, attractions, protected prints, navigation and legacy cleanup | 120 |
+| [`anu/multiplayer-v2` • #146](https://github.com/asigdel29/minecraft-world/pull/146) | `anu/voxel-park` | Room protocol, presence, persistence and reconciliation | 138 |
+| [`anu/voxel-perf-e2e` • #147](https://github.com/asigdel29/minecraft-world/pull/147) | `anu/multiplayer-v2` | Browser and load checks, benchmarks, CI and docs | 138 |
 
 The park branch retires tests tied to deleted models and controllers.
-Check [open pull requests](https://github.com/asigdel29/minecraft-world/pulls) before publishing any branch.
+Check [open pull requests](https://github.com/asigdel29/minecraft-world/pulls) for current CI and review status.
 Keep the owner in charge of merges. The relay deployment runs on pushes to `develop` and `main`.
 
 ## Commands
@@ -106,7 +106,16 @@ Repeat the full WebSocket, browser and device checks on the final commit before 
 ## Remaining work
 
 See [the release checklist](docs/DELIVERY.md) for issue descriptions and completion criteria.
-Check [GitHub issues](https://github.com/asigdel29/minecraft-world/issues) for existing reports before filing follow-ups.
+
+- [#148 · Meet the fixed-quality frame budgets](https://github.com/asigdel29/minecraft-world/issues/148)
+- [#149 · Refresh the dependency audit and resolve blocking findings](https://github.com/asigdel29/minecraft-world/issues/149)
+- [#150 · Make the Safari quality check repeatable](https://github.com/asigdel29/minecraft-world/issues/150)
+- [#151 · Verify the coordinated v2 release and rollback](https://github.com/asigdel29/minecraft-world/issues/151)
+- [#152 · Decide how to enforce visitor movement and edit reach](https://github.com/asigdel29/minecraft-world/issues/152)
+- [#153 · Establish capacity limits for the public room](https://github.com/asigdel29/minecraft-world/issues/153)
+- [#154 · Review the visual direction with the owner](https://github.com/asigdel29/minecraft-world/issues/154)
+- [#155 · Replace the sample reading list](https://github.com/asigdel29/minecraft-world/issues/155)
+
 Each PR targets the previous branch. Verify the current head, wait for green CI, request one review and address every thread.
 A passing CI benchmark does not clear the separate browser frame gate.
 

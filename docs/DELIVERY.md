@@ -6,6 +6,8 @@ Use the matching ticket for updates and evidence. The items below describe work 
 
 ## Meet the fixed-quality frame budgets
 
+[Track issue #148](https://github.com/asigdel29/minecraft-world/issues/148)
+
 The last Chromium run measured 16.8 ms p99 on both profiles. Desktop requires 8.3 ms at eight columns and touch requires 16.7 ms at four.
 The previous desktop display presented at about 60 Hz. A display with sufficient refresh headroom is necessary to distinguish a renderer bottleneck from a presentation limit.
 
@@ -15,6 +17,8 @@ Profile rendering and uploads if the thresholds still fail. Keep the assertions 
 
 ## Refresh the dependency audit and resolve blocking findings
 
+[Track issue #149](https://github.com/asigdel29/minecraft-world/issues/149)
+
 The 2026-12-17 audit before the last dependency cleanup reported 1 low, 16 moderate, 16 high and 4 critical findings.
 The final lockfile still needs a fresh audit. Two unused runtime dependencies have since been removed.
 
@@ -23,11 +27,15 @@ Separate production exposure from development tooling. Review upgrades individua
 
 ## Make the Safari quality check repeatable
 
+[Track issue #150](https://github.com/asigdel29/minecraft-world/issues/150)
+
 The saved iOS replay reached play but missed the fixed-quality text. Safari did not expose reliable native selectors for that path.
 Use the production preview on port 4180. Verify the selected distance, Auto quality state, pixel ratio and a complete ten-second sample on two consecutive runs.
 Report the simulator and browser versions. Keep real-device frame measurements separate from emulation.
 
 ## Verify the coordinated v2 release and rollback
+
+[Track issue #151](https://github.com/asigdel29/minecraft-world/issues/151)
 
 The frontend and relay deploy separately. Mixing v1 and v2 leaves shared editing unavailable.
 Test the final frontend and relay together in an isolated environment, including all four functional browser cases, the real WebSocket load waves and two desktop visitors alongside iOS and Android.
@@ -36,11 +44,15 @@ Record the build IDs and rehearse rollback before the owner schedules a release.
 
 ## Decide how to enforce visitor movement and edit reach
 
+[Track issue #152](https://github.com/asigdel29/minecraft-world/issues/152)
+
 The relay checks positions against world bounds and rejects protected cells and known player overlaps.
 It trusts client movement and does not simulate collision, speed or reach.
 Decide which rules the public creative park needs. If enforcement changes, cover teleports, flight, stale poses and edit rejection without delaying local prediction.
 
 ## Establish capacity limits for the public room
+
+[Track issue #153](https://github.com/asigdel29/minecraft-world/issues/153)
 
 The local 100-client check does not set a production capacity. Per-socket limits leave aggregate traffic unbounded and pose delivery grows quadratically.
 Measure room CPU, memory, egress and delivery at representative latencies in an isolated environment.
@@ -48,11 +60,15 @@ Record a supported occupancy, handling for excess connections and an operational
 
 ## Review the visual direction with the owner
 
+[Track issue #154](https://github.com/asigdel29/minecraft-world/issues/154)
+
 The working palette uses bubblegum brick, lilac turf and chrome. The title, inventory and arcade captures are in `docs/design/genzcore.md`.
 The external three-direction moodboard and reference extractions have no recorded approval.
 Compare the captures with the selected direction and record the decision before spending design credits or publishing a reference board.
 
 ## Replace the sample reading list
+
+[Track issue #155](https://github.com/asigdel29/minecraft-world/issues/155)
 
 The gallery bookshelf and Library page share the sample content in `src/data/books.js`.
 Collect the owner's book titles, authors, links and one-line notes. Replace the sample entries, check both surfaces and clear the corresponding content reminders.
