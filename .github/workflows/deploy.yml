@@ -1,7 +1,7 @@
 name: Deploy multiplayer relay
 
 # Deploy the Cloudflare Worker relay (relay.js). A push to develop or main first
-# re-runs the CI gate. Only then does the
+# re-runs the CI gate, including the voxel benchmarks. Only then does the
 # relay deploy, so a broken build never ships the backend.
 #
 # The relay is a standalone Worker + SQLite Durable Object (wrangler.toml),
@@ -36,6 +36,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: npm run bench
 
   deploy:
     name: Deploy relay

@@ -1,59 +1,82 @@
-# Security Review
+<!-- Trust boundaries and controls for the public editable park. -->
+# Security
 
-This document records the security review performed on `anu-minecraft-world`.
-The application is a **static single-page site** served from a CDN — no Vercel
-backend, no authentication, no database. The one piece of server code is a
-**relay-only Cloudflare Worker** (`worker.js`) that powers optional multiplayer
-presence and chat; it persists nothing and inspects no payloads. This keeps the
-attack surface small. The relevant surfaces are covered below.
+The frontend is static. The relay accepts anonymous visitors.
+Any visitor can change unprotected blocks, including the house.
+This is a shared creative space with no account permissions or ownership claims.
 
-## Threat model
+## Input validation
 
-| Surface | Assessment |
-| --- | --- |
-| Vercel backend | None. The site is static files served from a CDN; there are no serverless functions, so no server-side injection, SSRF, or auth surface on the host. |
-| Multiplayer relay | `worker.js` is a relay-only Cloudflare Worker + Durable Object: it tags messages with the sender's connection id and re-broadcasts them, storing nothing and parsing no field beyond the envelope. There is no authentication and no persistence, so there is no account, session, or stored-data surface. Payloads are untrusted and treated as such on the client (see XSS / Untrusted peer data). |
-| User input | Chat messages, a username, and character colors. None is persisted server-side; the character is saved only to the sender's `localStorage`. Inputs are sanitised before they are stored or sent: chat is length-capped (`clampChat`, 120), usernames are trimmed and length-capped (`sanitizeUsername`, 16), and colors must be 6-digit hex (`sanitizeCharacterUpdate`) — an invalid value is dropped rather than applied. All other copy is build-time constant data under `src/data/`. |
-| Cross-site scripting | Content is rendered as React elements; `parseText` builds elements, never `dangerouslySetInnerHTML`. |
-| Untrusted peer data | Strings arriving over the WebSocket (chat text, usernames) are rendered as React text children in the chat overlay, in-world chat bubbles, and the terminal activity log — never via `dangerouslySetInnerHTML` — so React escapes them on display. Numeric peer state (position, yaw) only drives transforms. A peer cannot inject markup or script into another client. |
-| Third-party scripts | None loaded at runtime. All JavaScript is first-party and bundled; no external `<script>` tags. |
-| Secrets | None in the repository (verified by scan); `.env.example` lists only public `VITE_`-prefixed config (PostHog, multiplayer relay host), all client-visible by design. The relay's deploy credentials (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) live only as GitHub Actions secrets, never in the repo or the client bundle. |
-| Reverse tabnabbing | All `target="_blank"` links use `rel="noopener noreferrer"`. |
-| Clickjacking | `X-Frame-Options: SAMEORIGIN` and CSP `frame-ancestors 'none'`. |
+- The relay accepts the v2 WebSocket path `/party/world?v=2`.
+- Client binary messages have known types and exact lengths.
+- Movement requires finite coordinates within the world border and height.
+- Edits require integer coordinates, valid block IDs and unprotected cells.
+- Placement cannot overlap a known visitor position.
+- Text messages have a 2,048-character parse limit.
+- Chat has a 120-character limit. Names have a 16-character limit.
+- Character colors must use six-digit hexadecimal values.
+- React renders user text as text. The client does not evaluate chat as markup or code.
 
-## Response headers (configured in `vercel.json`)
+The relay trusts client movement within these bounds.
+It does not enforce reach, speed or authoritative collision.
+Local slash commands are explicit visitor actions. Remote chat cannot execute them.
 
-- `Content-Security-Policy` — same-origin by default. The 3D pipeline forces a
-  few specific allowances: `'unsafe-eval'` in `script-src` (the Basis/KTX2 and
-  Draco WebAssembly modules are Emscripten builds whose embind glue calls
-  `new Function`, which `'wasm-unsafe-eval'` alone does not permit), and `blob:`
-  in `script-src`/`worker-src`/`child-src`/`connect-src` (the transcoders run in
-  blob-URL workers that fetch their payloads via blob:/data:). The Draco decoder
-  is **self-hosted** under `public/draco/`, so no external origin is needed.
-  `connect-src` also allows `wss://anu-minecraft-world.anubhavsigdel.workers.dev`
-  for the multiplayer WebSocket; it is scoped to that exact relay host and to the
-  `wss:` scheme only.
-  `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`.
-  Trade-off: `'unsafe-eval'` weakens XSS defense-in-depth, but the site accepts
-  no user input and loads no third-party scripts, so the practical exposure is
-  low; it is required for the WASM 3D stack to run.
-- `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`
-  (camera/microphone/geolocation denied).
+## Limits
 
-## Dependency audit
+Each socket has independent token buckets.
 
-`npm audit` was run and non-breaking fixes applied (17 → 1 advisory).
+| Input | Sustained rate per second | Initial burst |
+| --- | ---: | ---: |
+| Edits | 20 | 40 |
+| Movement | 30 | 60 |
+| Profile and chat | 2 | 8 |
+| Column queries | 120 | 1,024 |
+| Ping | 1 | 4 |
 
-- **Remaining:** `picomatch` ReDoS (`GHSA-c2c7-rcm5-vvqj`). **Accepted.** It is a
-  build-time-only transitive dependency of the bundler; it is never shipped in
-  the browser bundle, so it presents no runtime risk for this static site. The
-  available remediation requires a breaking major upgrade of the build chain;
-  revisit when the parent package ships a compatible release.
+An edit or query flood closes the socket.
+Excess movement, text and ping messages are ignored.
+The edit limit applies before terrain generation or database queries.
+Old edit sequences cannot produce another write, including after a profile change or room hibernation.
+Reconnect starts a new socket identity and requests fresh snapshots.
 
-## Re-running the review
+These are per-socket limits. They do not prevent a visitor from opening many sockets.
+There is no service-level connection quota or interest management in this version.
+Large rooms still require quadratic pose delivery. See [load measurements](LOAD.md).
 
-```
-npm audit
-npm run build   # confirm the bundle still builds clean
-```
+## Persistence and owner reset
+
+SQLite stores block overrides and operation numbers.
+The relay does not store a history of visitor identities, positions or chat.
+Open socket attachments retain only the data needed to resume those connections.
+
+`POST /admin/reset` requires `Authorization: Bearer <ADMIN_TOKEN>`.
+An absent secret disables the endpoint.
+The relay hashes both tokens and compares their fixed-length digests with a timing-safe comparison.
+The endpoint advances the epoch and broadcasts a reset.
+Older rows remain stored but no longer appear in column snapshots.
+This endpoint has no public UI.
+
+Store local secrets in `.dev.vars`. Configure a deployed secret through the hosting platform's secret facility.
+Never put `ADMIN_TOKEN` in a `VITE_` variable, frontend code or a committed file.
+Deploy credentials belong in repository secrets.
+
+## Browser and analytics
+
+`vercel.json` defines the CSP, HSTS, MIME and referrer headers.
+The production socket origin is restricted to the configured public relay.
+A relay host change also needs a CSP change.
+The existing CSP retains `unsafe-eval` and `blob:` allowances.
+The voxel renderer no longer needs the old model decoders.
+Check analytics and worker behavior before tightening those allowances.
+
+PostHog is optional. Its public project key is visible in the client.
+The canvas preserves its draw buffer and permits canvas replay when enabled in the project.
+Chat is visible in the scene and can appear in analytics captures.
+Vercel Analytics and Speed Insights retain their existing behavior.
+
+## Release checks
+
+Run the repository gate and inspect the production asset list.
+Deploy only `dist/`.
+The static asset list is in `vite.config.js`. Keep retired models, audio and game fonts out of both the checkout and the build.
+Run dependency audits against the current lockfile; earlier audit counts are not current evidence.

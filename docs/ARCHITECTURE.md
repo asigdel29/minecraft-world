@@ -1,174 +1,107 @@
+<!-- Runtime structure and data ownership for the voxel park. -->
 # Architecture
 
-`anu-minecraft-world` is a single-page application: an explorable 3D
-Minecraft world rendered with React Three Fiber, driven by a controllable
-third-person character, with HTML overlay UI (loading screen, controls hint,
-interaction prompt, touch controls, modals, buttons) layered on top.
+The frontend uses React, Vite, Three.js and React Three Fiber.
+One canvas remains mounted across menus and attraction pages.
+DOM overlays own text, focus, inventory, options and chat.
+The separate Cloudflare relay owns shared edits and live presence.
 
-The site itself is static (no backend on Vercel). Optional **multiplayer
-presence** — seeing other visitors walk around, with character customization
-and chat — is provided by a small, separate Cloudflare Worker relay (see
-"Multiplayer" below). The relay is optional: if it is unreachable or
-unconfigured, the client logs a warning and runs solo, so the static site
-keeps working unchanged.
+## World
 
-## Directory layout
+`src/voxel/blocks.js` defines stable byte IDs, face layers, shape, collision, transparency and light emission.
+There are 63 IDs, including air and three extra stair rotations. The inventory shows 59 blocks.
+Append IDs when the palette grows. A reordered ID changes the meaning of saved edits.
 
-```
-worker.js          Cloudflare Worker relay (+ wrangler.toml) — see "Multiplayer"
-public/            Static, un-hashed assets served as-is
-  models/          KTX2-textured, Draco-compressed glTF scene meshes
-  basis/           Basis/KTX2 WebAssembly transcoder (vendored)
-  cubemap/         Environment cubemap (webp)
-  audio/           Music and SFX (ogg + mp3 fallback)
-  images/          Modal/gallery imagery (webp)
-  fonts/           Minecraft webfont
-  media/           Favicons + Open Graph image
-src/
-  main.jsx         React entry
-  App.jsx          Composition root; lazy-loads the 3D experience
-  components/      Presentational UI (modals, buttons, loading screen,
-                   controls hint, interaction prompt, touch controls,
-                   character customizer, chat overlay, share/customize buttons)
-  data/            Content (projects, about, info, links, books) — no JSX
-  Experience/      React Three Fiber scene
-    Experience.jsx Canvas + default camera (driven by the controller)
-    Scene.jsx      Model composition + the collider registry
-    Player.jsx     Character controller (movement, gravity, collision, interact,
-                   multiplayer state broadcast)
-    RemotePlayer.jsx   One other visitor: interpolated rig + name/chat bubble
-    RemotePlayers.jsx  Renders every remote player tracked in the store
-    WallText.jsx   In-world signage overlay (see "Baked text" below)
-    controls/      Input + camera rig (useKeyboard, inputState,
-                   useThirdPersonCamera)
-    models/        gltfjsx-generated model components (incl. the player rig)
-    stores/        Zustand stores (audio, modal, interaction, character,
-                   multiplayer)
-    utils/         Material conversion + KTX2-aware glTF loader
-  utils/           Cross-cutting helpers (audio system, footsteps, text parsing)
-  styles/          Global SCSS (variables, fonts, reset)
-```
+`chunk.js` stores 16 × 16 × 128 columns as two `Uint8Array` buffers.
+Each column has eight 16³ section views. Light bytes contain sky and block levels in separate four-bit channels.
+`world.js` owns resident columns and caches the last column lookup.
+The horizontal border spans -512 through 511. The vertical range spans 0 through 127.
 
-## Character controller
+`worldgen.js` uses seed 2905 and `ImprovedNoise` for repeatable hills, beach, sea and trees.
+The park plateau stays at height 48 within `PARK_BOUNDS`.
+`structures/park.js` stamps the house and all seven attractions.
+The attraction manifest supplies their origins and routes. `data/floors.js` supplies the gallery content.
 
-The world is explored by driving a character rather than scrolling a scripted
-camera path. The pieces, all under `Experience/`:
+## Meshes and light
 
-- **Input.** `controls/useKeyboard.js` maps WASD / arrows / Space / Shift / E to
-  a shared mutable `controls/inputState.js` object; `components/TouchControls`
-  writes the same object from an on-screen joystick and jump / "Use" buttons. The
-  object is read every frame, never lifted into React state, so input causes no
-  re-render. Keyboard capture is suppressed while a text field (chat, name) is
-  focused, so typing never walks the character.
-- **Mobile.** On a coarse pointer the on-screen controls render and are tuned for
-  landscape; `controls/orientation.js` detects pointer type and orientation, and
-  `components/OrientationHint` overlays a rotate prompt while the device is held
-  in portrait. The "Use" button toggles the same `interact` input the `E` key
-  drives, so the proximity-interaction path is shared.
-- **Controller.** `Player.jsx` owns the character's position and facing in refs
-  and advances them in one `useFrame`: it moves along the camera-relative axes,
-  turns the body toward travel, and swaps the model's idle / walk / jump clips.
-- **Camera.** `controls/useThirdPersonCamera.js` is a drag-to-orbit rig (wheel
-  zooms) applied after the position settles; it raycasts and pulls in when the
-  house would clip between the camera and the head.
-- **Collision.** Movement is grounded by raycasts, not a physics engine, to keep
-  the bundle light: a downward ray finds the surface (terrain + house floors)
-  for gravity and jumps, and a forward ray slides the body off walls. `Scene`
-  registers the house shell and terrain GLBs into a collider list the controller
-  raycasts against; mobs, props, and panels are excluded on purpose.
-- **Interaction.** Content panels and the terminal register a target (position,
-  title, modal) in `stores/interactionStore`; the controller surfaces the
-  nearest in range to the `InteractPrompt` overlay and opens it on the E press
-  edge. Pointer click/tap remains as a fallback.
+`buildColumn.js` generates a column with a one-column halo, then overlays edits and calculates light.
+The bounded base cache never owns mutable edit data.
+`light.js` propagates sky and lamp light across the halo.
+`mesher.js` removes hidden faces and merges faces with compatible material, light and ambient occlusion.
+Cube, slab, stair and crossed-plant shapes share opaque, cutout and blended passes.
 
-## Multiplayer
+`Experience/voxel/stream.js` schedules nearby columns first across up to four background threads.
+Revision checks reject obsolete results after edits, movement or unload.
+An upload budget limits new geometry per frame.
+A local edit changes collision and the affected section mesh before the next draw.
+Background jobs then refresh the light halo.
 
-Presence is best-effort and entirely client-driven; the server keeps no
-durable state. The pieces:
+Procedural 16 × 16 tiles use a texture array. Array layers prevent adjacent tile bleed.
+Print textures use retained portfolio images and font glyphs.
+Print positions derive from the same cells and face normals as their interaction rays.
+The canvas retains its draw buffer for PostHog capture.
 
-- **Server.** `worker.js` is a Cloudflare Worker whose `Room` Durable Object
-  runs a single shared room named `world`. It is a pure relay: on connect it
-  announces a `join` and sends the newcomer the list of existing peers; on each
-  message it re-broadcasts (tagged with the sender's connection id) to everyone
-  else; on close it broadcasts a `leave`. It stores nothing and inspects no
-  payloads. The DO uses the SQLite backend (the only kind the Workers free plan
-  allows — see `wrangler.toml`'s `new_sqlite_classes` migration) and accepts
-  sockets with the hibernation API so an idle room costs nothing.
-- **Client transport.** `Experience/stores/useMultiplayer.jsx` owns the single
-  WebSocket (kept at module scope so both the R3F `Player` and the DOM-level
-  `ChatOverlay` send through it). It connects to `VITE_MULTIPLAYER_HOST`, and on a
-  failed connection logs a warning and degrades to solo. `Player` calls
-  `sendState` every frame; it is throttled to **10 Hz** (`SEND_INTERVAL`) and
-  broadcasts position, yaw, action, and character appearance. Inbound `state`,
-  `join`, `leave`, and `chat` messages update a Zustand store.
-- **Rendering remotes.** The store holds `remotePlayers` keyed by connection id.
-  `RemotePlayers` maps it to a `RemotePlayer` each — a player rig that
-  interpolates toward the latest position/yaw, plays the broadcast action clip,
-  tints to the peer's colors, and floats a name tag plus a transient chat
-  bubble.
-- **Identity.** `stores/characterStore.jsx` holds the local username and
-  head/body/leg colors, persisted to `localStorage` (`mc-character`). First
-  visit (no saved character) auto-opens the `CharacterCustomizer` modal;
-  `CustomizeButton` reopens it later. The appearance rides along on every state
-  broadcast so peers render the right colors.
-- **Chat + activity.** `ChatOverlay` sends `chat` messages and shows the recent
-  activity log (joins, leaves, messages); the same log feeds the in-world
-  terminal. `ShareButton` copies the world URL so others can join the room.
-  All remote-supplied strings (chat text, usernames) are rendered as React text
-  children — never `dangerouslySetInnerHTML` — so they are escaped on display.
+## Player and menus
 
-## Key decisions
+`Player.jsx` processes input, 60 Hz collision sweeps, camera position and edit actions before the draw.
+The position interpolates between physics ticks. Mouse deltas affect camera angles in the current frame.
+Creative flight, walking, sprint, sneak, jump and stair steps share the same collision grid.
+The camera supports first person, behind and front views.
 
-- **Content/presentation split.** All page copy lives in `src/data/` so it can
-  change without touching views.
-- **Code splitting.** `App.jsx` lazy-loads `Experience`, and the build emits
-  `three` and `@react-three/*` as separate content-hashed vendor chunks
-  (`vite.config.js`). The initial entry chunk is ~60 kB; the heavy 3D bundle
-  downloads in parallel while the loading screen paints.
-- **Caching / cost.** The Vercel deploy is static — no serverless functions, no
-  compute billing. `vercel.json` caches hashed `/assets` immutably for a year
-  and stable public media for a week. Multiplayer runs on a Cloudflare Worker, a
-  separate service from the Vercel host; because it is optional and the client
-  falls back to solo, the static site has no hard dependency on it.
+Keyboard and touch write to `inputState.js`.
+`commands` carries discrete actions such as teleport, flight and block use.
+`gameStore.js` stores menu and preference state.
+Pointer lock falls back to drag look when the browser declines it.
+Native dialogs contain focus for inventory, options and print content.
 
-## Staying lightweight
+`frameMetrics.js` samples frame intervals outside React and publishes the HUD once per second.
+Auto quality reduces distance before pixel density after sustained slow frames.
+Disabling Auto quality restores the selected distance and default pixel density.
+Ten-second samples reset after a quality change, pause or hidden tab.
 
-The bundle is dominated by the 3D vendor chunks — `three` (~688 kB raw) and
-`@react-three/*` (~590 kB raw) — which load lazily, in parallel with the loading
-screen, and are content-hashed for a one-year immutable cache. Everything added
-for multiplayer, chat, customization, and mobile is **first-party logic and DOM
-overlay**, kept out of those vendor chunks. Measured against the pre-multiplayer
-baseline:
+## Shared edits
 
-| Chunk | Baseline (raw) | With all features (raw / gzip) |
-| --- | --- | --- |
-| `index.js` (entry + DOM overlay) | ~69 kB | ~78 kB / ~19 kB |
-| `Experience.js` (scene + controllers) | ~33 kB | ~38 kB / ~12 kB |
-| `index.css` | ~16 kB | ~26 kB / ~3.4 kB |
-| `three.js`, `r3f.js` (vendor) | ~1278 kB | unchanged |
+`relay.js` hosts the v2 `world` room.
+Movement uses binary packets at 20 Hz. Presence, profile changes and chat use bounded JSON.
+Rooms with at least 32 sockets group poses for at most eight milliseconds or 128 samples.
+Edits do not wait for pose batches.
 
-The whole feature set adds roughly **+15 kB raw / ~5 kB gzip of JS** and never
-touches the heavy vendor chunks. Choices that keep it that way:
+SQLite stores one current override per cell and a global operation number.
+Air is an explicit override. Presence and chat are not database rows.
+Socket attachments preserve profile and edit sequence through room hibernation.
+Old socket sequences cannot overwrite a later edit.
+An owner reset advances an epoch; snapshots ignore earlier rows.
 
-- **No client networking dependency.** Multiplayer uses the browser's native
-  `WebSocket`; `wrangler` is a **devDependency** (deploy/CLI only) and is never
-  bundled into the client.
-- **Pure logic, no engines.** Step-up, camera follow, interpolation, the wire
-  protocol, validation, and orientation are small pure helpers (unit-tested) — no
-  physics or networking library is pulled in.
-- **CSS-only customizer preview.** The character preview is styled boxes, not a
-  second 3D canvas.
-- **Optional and degrading.** With no `VITE_MULTIPLAYER_HOST` the socket is never
-  opened, so solo visitors pay nothing for the multiplayer code beyond its small
-  static weight.
+`sharedEdits.js` owns confirmed overrides, snapshot revisions and local predictions.
+A local edit appears immediately. A rejection or three-second timeout restores the latest confirmed value.
+Later predictions on the same cell survive earlier acknowledgements.
+Reconnect requests current snapshots rather than replaying disconnected edits.
+All clients resolve confirmed edits by the relay's operation order.
 
-## Baked text (signage)
+`roomConnection.js` owns one socket and the remote pose buffers.
+Remote characters draw 100 ms behind the estimated relay clock.
+Extrapolation stops after at most 100 ms. Teleports reset the buffer.
+React receives roster changes. The frame loop reads pose samples directly.
+The relay validates positions but does not simulate authoritative movement or correct client velocity.
 
-The project frame photos are baked directly into the model's KTX2 texture
-atlas, so they render as part of the scene. The wall **sign and captions**,
-however, are text whose glyphs are scattered throughout a packed UV atlas with
-no isolable rectangle; repainting them in-texture is not safely possible
-without per-glyph UV reconstruction. They are therefore rendered as an in-code
-overlay (`Experience/WallText.jsx`) — wood-styled, environment-lit signs
-positioned over the wall, which also hides the original baked text. Replacing
-this with a baked-in version would require re-authoring the source `.blend`.
+## Content and routes
+
+The attraction manifest and page registry preserve seven routes.
+`App.jsx` resolves direct links and browser history into the same print viewpoints.
+Right-click or touch Use opens the page or gallery modal.
+Escape consumes the close action before gameplay can open Pause.
+The tour visits all 16 prints. The top-floor guestbook shows the live activity log.
+
+## Build and release boundaries
+
+Vite separates Three.js and React Three Fiber into stable vendor chunks.
+`copyPublicDir: false` and an explicit asset list exclude the old models, decoders, music and game fonts.
+The project no longer includes the baked scene, its asset pipeline or the orbit and balloon camera rigs.
+Font licenses accompany the output.
+
+The frontend and relay deploy separately. Protocol v1 and v2 are incompatible.
+The SQLite tables are additive to the previous presence-only room.
+Rollback to the previous relay leaves the edit tables intact but disables shared edits.
+The source seed and block IDs are part of the saved-world contract.
+
+See [security rules](SECURITY.md), [asset sources](ASSETS.md), and [measurement limits](LOAD.md).
