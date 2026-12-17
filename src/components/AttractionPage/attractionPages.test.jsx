@@ -197,9 +197,12 @@ describe("attraction page shell", () => {
     });
     expect(onBack).toHaveBeenCalledTimes(1);
 
+    const escape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      window.dispatchEvent(escape);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", repeat: true }));
     });
+    expect(escape.defaultPrevented).toBe(true);
     expect(onBack).toHaveBeenCalledTimes(2);
 
     act(() => {

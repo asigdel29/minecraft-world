@@ -6,8 +6,10 @@ import { playerAt } from "../voxel/physics.js";
 import { start } from "./controls/navigation.js";
 import { useMultiplayer } from "./stores/useMultiplayer.jsx";
 import Player from "./Player";
+import RemotePlayers from "./RemotePlayers";
 import VoxelWorld from "./voxel/VoxelWorld";
 import Sky from "./voxel/Sky";
+import Paintings from "./voxel/Paintings";
 
 /** Keep the hot paths local to this canvas so remounts also reset the simulation. */
 export default function Scene() {
@@ -23,7 +25,9 @@ export default function Scene() {
     <>
       <Sky game={game} />
       <VoxelWorld game={game} />
+      <Paintings game={game} />
       <Player game={game} />
+      <RemotePlayers game={game} />
     </>
   );
 }

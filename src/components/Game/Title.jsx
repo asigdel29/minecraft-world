@@ -1,5 +1,6 @@
 // Main menu over a live view of the plaza. No account or setup is required to play.
 import { showScreen, useGame } from "../../Experience/stores/gameStore";
+import { useTourStore } from "../../Experience/stores/tourStore";
 import { useCharacterStore } from "../../Experience/stores/characterStore";
 import { useMultiplayerStore } from "../../Experience/stores/useMultiplayer";
 import { loadPlayerState } from "../../Experience/controls/playerPersistence";
@@ -26,11 +27,13 @@ function Profile() {
 export default function Title() {
   const progress = useGame((s) => s.progress);
   const sound = useGame((s) => s.options.sound);
+  const tour = useTourStore((s) => s.startTour);
   const online = useMultiplayerStore((s) => s.online);
   const count = useMultiplayerStore((s) => (s.players?.length ?? 0) + 1);
-  const start = () => {
+  const start = (guided) => {
     if (sound) enableAudio(true);
     playSound("buttonClick");
+    if (guided) return tour();
     const saved = loadPlayerState();
     if (saved) {
       const [x, y, z] = saved.pos;
@@ -51,8 +54,11 @@ export default function Title() {
       </header>
       <div className="title-menu">
         <Wordmark />
-        <button disabled={progress !== 100} className="play-button" onClick={start}>
+        <button disabled={progress !== 100} className="play-button" onClick={() => start(false)}>
           {progress === 100 ? <><Icon name="play" /> Play</> : `Loading ${progress}%`}
+        </button>
+        <button disabled={progress !== 100} className="tour-button" onClick={() => start(true)}>
+          <Icon name="map" /> Take a tour
         </button>
       </div>
       <footer>

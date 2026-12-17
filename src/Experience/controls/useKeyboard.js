@@ -23,7 +23,6 @@ export function useKeyboard(canvas) {
     const down = (event) => {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.metaKey) return;
       const nav = useParkNav.getState();
-      if (nav.mode === "flying" && event.code === "Escape") nav.exit();
       if (useModalStore.getState().isModalOpen || nav.mode !== "park") return;
       const { code } = event;
       const state = useGame.getState();

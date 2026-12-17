@@ -4,6 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { clearSpawn, DT, EYE, playerAt, tick } from "../voxel/physics.js";
 import { raycast } from "../voxel/raycast.js";
+import { paintingAt } from "../voxel/protectedCells.js";
 import { input, look } from "./controls/inputState.js";
 import { useKeyboard } from "./controls/useKeyboard.js";
 import { commands, start, viewFov } from "./controls/navigation.js";
@@ -47,8 +48,10 @@ function placeCamera(game, camera, pose, direction, probe, ui, dt) {
 }
 
 /** Process button edges before repeat timers, even for a click shorter than one frame. */
-function interact(game, eye, direction, now) {
+function interact(game, eye, direction, now, ui) {
   const hit = raycast(game.world, eye, direction);
+  const panel = paintingAt(hit);
+  if (panel !== ui.target) useGame.setState({ target: panel });
   game.hit = hit;
   const held = input.break ? "break" : input.place ? "place" : null;
   const action = commands.action || (now >= game.repeatAt ? held : null);
@@ -151,7 +154,7 @@ export default function Player({ game }) {
     }
     if (active) {
       sim.eye.set(current.x, current.y + EYE, current.z);
-      interact(game, sim.eye, sim.direction, clock.elapsedTime);
+      interact(game, sim.eye, sim.direction, clock.elapsedTime, ui);
     }
     game.network?.move(p, active && walking);
   }, -3);

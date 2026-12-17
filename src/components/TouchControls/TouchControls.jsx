@@ -23,14 +23,12 @@ export default function TouchControls() {
   const thumb = useRef();
   const stick = useRef();
   const mode = useParkNav((s) => s.mode);
-  const flying = useGame((s) => s.flight);
+  const flight = useGame((s) => s.flight);
   const target = useGame((s) => s.target);
   useEffect(() => resetInput, []);
-  const controls = controlsForParkMode(mode);
+  const controls = controlsForParkMode(mode === "park" && flight ? "flying" : mode);
   if (controls === CONTROLS_HIDDEN) return null;
-  if (controls === CONTROLS_FLIGHT) {
-    return <button className="belt tile-button" onClick={() => useParkNav.getState().exit()}>Cancel flight</button>;
-  }
+  const flying = controls === CONTROLS_FLIGHT;
   const update = (event) => {
     if (stick.current?.id !== event.pointerId) return;
     const { x, y, radius } = stick.current;

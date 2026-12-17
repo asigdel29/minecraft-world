@@ -1,35 +1,33 @@
+// Every stop uses the same eye ray as normal play, including the guestbook and rides.
 import { create } from "zustand";
+import { paintings } from "../../voxel/structures/park.js";
+import { commands, viewpoint } from "../controls/navigation.js";
+import { showScreen, useGame } from "./gameStore.js";
 
-import { FLOOR_KEYS } from "../controls/tour";
+/** Teleport without waiting for a camera animation or for the network. */
+function visit(current) {
+  commands.destination = viewpoint(paintings[current]);
+  useGame.setState({ view: 0 });
+  useTourStore.setState({ current });
+}
 
-// State for the guided house tour. `isTourActive` and `currentFloor` are
-// React-facing so the player controller can suspend input and the HUD can render
-// the floor controls; they change only on start/end and on Next/Previous, so
-// subscribing is cheap. The per-frame `progress` lives on a plain module object
-// (like inputState) so easing it every frame never triggers a re-render — the
-// camera and the poster highlight read it directly inside their useFrame loops.
-export const tourProgress = { value: 0 };
-
-const LAST_FLOOR = FLOOR_KEYS.length - 1;
-
-export const useTourStore = create((set) => ({
-  isTourActive: false,
-  currentFloor: 0, // index into FLOOR_KEYS: 0 = ground, 1 = middle, 2 = top
-
-  /** Begin the tour at the ground floor. */
-  startTour: () => {
-    tourProgress.value = 0;
-    set({ isTourActive: true, currentFloor: 0 });
+export const useTourStore = create((set, get) => ({
+  current: 0,
+  /** Begin at the lobby print. */
+  startTour() {
+    showScreen("tour");
+    visit(0);
   },
-
-  /** Step up one floor, clamped at the top. */
-  nextFloor: () =>
-    set((state) => ({ currentFloor: Math.min(LAST_FLOOR, state.currentFloor + 1) })),
-
-  /** Step down one floor, clamped at the ground. */
-  prevFloor: () =>
-    set((state) => ({ currentFloor: Math.max(0, state.currentFloor - 1) })),
-
-  /** End the tour and hand control back to the character. Idempotent. */
-  endTour: () => set({ isTourActive: false }),
+  /** Stop at the ends of the route. */
+  next() {
+    visit(Math.min(paintings.length - 1, get().current + 1));
+  },
+  /** Return to a previous viewpoint. */
+  previous() {
+    visit(Math.max(0, get().current - 1));
+  },
+  /** Leave the visitor in front of this print. */
+  endTour() {
+    showScreen("play");
+  },
 }));

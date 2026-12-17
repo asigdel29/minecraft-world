@@ -1,6 +1,7 @@
 // Menus use native modal focus and leave the live world visible behind them.
 import { useEffect, useRef } from "react";
 import { ranges, setOption, showScreen, touch, useGame } from "../../Experience/stores/gameStore";
+import { useTourStore } from "../../Experience/stores/tourStore";
 import { commands, start } from "../../Experience/controls/navigation";
 import { enableAudio } from "../../utils/audioSystem";
 import { Inventory } from "./Inventory";
@@ -57,6 +58,7 @@ function Options({ close }) {
 
 /** Give non-keyboard visitors access to the tour, options and identity. */
 function Pause({ close }) {
+  const tour = useTourStore((s) => s.startTour);
   return (
     <section className="pause">
       <header className="dialog-heading">
@@ -66,6 +68,7 @@ function Pause({ close }) {
       <div className="dialog-body">
         <button className="tile-button primary wide" onClick={close}><Icon name="play" /> Resume</button>
         <div className="choices">
+          <button className="tile-button" onClick={tour}>Take a tour</button>
           <button className="tile-button" onClick={() => showScreen("options")}>Options</button>
           <button className="tile-button" onClick={customize}>Character</button>
           <button className="tile-button" onClick={() => {
