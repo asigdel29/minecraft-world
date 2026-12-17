@@ -1,50 +1,78 @@
-// Terrain preview. Drag to look and use WASD with R/F to fly over the plateau.
-import { useEffect, useRef, useState } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Vector3 } from "three";
-import { FlyControls } from "three/examples/jsm/controls/FlyControls.js";
-import { createWorld } from "./voxel/world.js";
-import { createStream } from "./Experience/voxel/stream.js";
-import Sky from "./Experience/voxel/Sky";
-import "./styles/tokens.scss";
+// The canvas persists across menus, gallery prints, URL changes and tour stops.
+import { lazy, Suspense, useEffect } from "react";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
+import Modal from "./components/Modal/Modal";
+import ParkPageOverlay from "./components/ParkPageOverlay/ParkPageOverlay";
+import TourControls from "./components/TourControls/TourControls";
+import Title from "./components/Game/Title";
+import Hud from "./components/Game/Hud";
+import Menu from "./components/Game/Menu";
+import { openPrint } from "./components/Game/content";
+import { resolveRoute, routeForId } from "./Experience/park/parkRoutes";
+import { useParkNav } from "./Experience/park/parkStore";
+import { useModalStore } from "./Experience/stores/modalStore";
+import { useGame } from "./Experience/stores/gameStore";
+import { commands, viewpoint } from "./Experience/controls/navigation";
+import { paintings } from "./voxel/structures/park";
+import "./App.scss";
 
-function Terrain({ onError }) {
-  const { camera, gl } = useThree();
-  const root = useRef();
-  const [game] = useState(() => ({
-    world: createWorld(), edits: new Map(), day: 1, time: 0.18, horizon: new Vector3(),
-    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  }));
+const Experience = lazy(() => import("./Experience/Experience"));
+
+/** Back and Forward navigate without writing a duplicate entry to history. */
+function useRoutes() {
   useEffect(() => {
-    camera.lookAt(0, 48, 0);
-    const controls = new FlyControls(camera, gl.domElement);
-    controls.movementSpeed = 24;
-    controls.dragToLook = true;
-    const stream = createStream(root.current, game, onError);
-    Object.assign(game, { controls, stream });
-    return () => {
-      controls.dispose();
-      stream.dispose();
+    const navigate = () => {
+      const id = resolveRoute(location.pathname);
+      const panel = paintings.find((print) => print.id === id);
+      if (panel) {
+        useModalStore.getState().closeModal();
+        commands.destination = viewpoint(panel);
+        useGame.setState({ screen: "play", view: 0 });
+        openPrint(panel);
+      } else if (useParkNav.getState().mode !== "park") useParkNav.getState().exit();
     };
-  }, [camera, gl, game, onError]);
-  useFrame((_, dt) => {
-    game.controls?.update(Math.min(dt, 0.1));
-    const pos = camera.position;
-    pos.clampScalar(-511, 511);
-    pos.y = Math.max(1, Math.min(127, pos.y));
-    game.stream?.update(Math.floor(pos.x / 16), Math.floor(pos.z / 16), 8);
-  }, -1);
-  return <><Sky game={game} /><group ref={root} /></>;
+    navigate();
+    window.addEventListener("popstate", navigate);
+    const unsubscribe = useParkNav.subscribe(({ attractionId }) => {
+      const path = routeForId(attractionId) ?? "/";
+      if (path !== location.pathname) history.pushState(null, "", path);
+    });
+    return () => {
+      window.removeEventListener("popstate", navigate);
+      unsubscribe();
+    };
+  }, []);
 }
 
+/** Keep gameplay input and overlays mutually exclusive. */
 export default function App() {
-  const [error, setError] = useState("");
-  if (error) return <p role="alert">{error}</p>;
+  useRoutes();
+  const screen = useGame((s) => s.screen);
+  const notice = useGame((s) => s.notice);
+  const scale = useGame((s) => s.options.scale);
+  const error = useGame((s) => s.error);
+  const page = useParkNav((s) => s.mode === "page");
+  const modal = useModalStore((s) => s.isModalOpen);
   return (
-    <Canvas flat style={{ height: "100dvh" }} dpr={[1, 1.5]}
-      camera={{ fov: 70, position: [0, 70, 52], near: 0.035, far: 260 }}
-      gl={{ antialias: false, desynchronized: true, preserveDrawingBuffer: true }}>
-      <Terrain onError={setError} />
-    </Canvas>
+    <>
+      <Suspense fallback={null}><Experience /></Suspense>
+      <div className="game-ui" style={{ "--gui": scale }}>
+        {!page && !modal && <>
+          {screen === "title" && <Title />}
+          {screen === "tour" && <TourControls />}
+          {(screen === "play" || screen === "chat") && <Hud />}
+          {["inventory", "options", "pause"].includes(screen) && <Menu key={screen} screen={screen} />}
+        </>}
+        {page && <ParkPageOverlay />}
+        <Modal />
+        {notice && <p className="notice" role="status">{notice}</p>}
+        {error && <div className="failure panel" role="alert">{error}
+          <button className="tile-button" onClick={() => location.reload()}>Reload</button>
+        </div>}
+      </div>
+      <Analytics />
+      <SpeedInsights />
+    </>
   );
 }

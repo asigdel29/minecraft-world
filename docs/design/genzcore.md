@@ -54,3 +54,17 @@ The landscape advisory can be dismissed and does not block the scene.
 Auto quality is on by default.
 Fixed-quality checks must turn it off and retain the selected distance throughout the sample.
 Read [the measurement report](../LOAD.md) before treating a visual capture as performance evidence.
+
+## Visual review
+
+The working direction combines berry masonry, lilac turf and chrome. These Chromium captures show how the same choices work in the scene and in the controls.
+The reference for this review is the implemented palette and type system. A separate external moodboard has yet to be approved.
+
+| Surface | Palette and type | Production preview |
+| --- | --- | --- |
+| Title | Bubblegum `#ff8da9`, mint `#6ce6c2` and a lime Play button. The outlined title sits beside the roof heart. | [![Title and three-storey gallery](captures/title.png)](captures/title.png) |
+| Arcade | Cream `#fff1cf` and night `#302044` hold the sign text above the hotbar. The prompt identifies the print in reach. | [![Arcade print, crosshair and nine-slot hotbar](captures/arcade.png)](captures/arcade.png) |
+| Inventory | Titan One headings, DM Sans labels, butter `#ffe468` header and lime selection. The icons use the world tile pixels. | [![Inventory filtered by the search field](captures/inventory.png)](captures/inventory.png) |
+
+The title capture shows the refreshed build. The arcade and inventory captures came from the earlier running preview on the same day.
+The debug overlay in the arcade capture is a visual reference. See [the frame report](../LOAD.md#browser-frames) for controlled measurements.

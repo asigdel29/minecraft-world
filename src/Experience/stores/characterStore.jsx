@@ -6,12 +6,12 @@ import { create } from "zustand";
 
 import { sanitizeCharacterUpdate } from "./characterValidation";
 
-// Minecraft-palette defaults: Steve-inspired skin/cyan-shirt/blue-pants.
+// The default courier wears a berry jumper and dark purple boots.
 const DEFAULTS = {
   username: "",
-  headColor: "#c8a07a", // skin tone
-  bodyColor: "#00a8a8", // teal shirt
-  legColor: "#3b3b9a", // dark blue pants
+  headColor: "#e0ac69",
+  bodyColor: "#ff638c",
+  legColor: "#594386",
 };
 
 const STORAGE_KEY = "mc-character";
@@ -42,7 +42,8 @@ const persist = (state) => {
   }
 };
 
-const saved = loadFromStorage();
+const stored = loadFromStorage();
+const saved = stored && typeof stored === "object" ? sanitizeCharacterUpdate(stored) : null;
 
 export const useCharacterStore = create((set, get) => ({
   // Character look.

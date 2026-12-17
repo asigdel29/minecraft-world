@@ -10,17 +10,18 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest bench --run --outputJson node_modules/.cache/park-bench.json && node scripts/check-bench.mjs node_modules/.cache/park-bench.json",
+    "e2e": "playwright test",
     "relay:dev": "wrangler dev",
+    "relay:load": "node scripts/relay-load.mjs",
     "relay:deploy": "wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource/titan-one": "^5.3.1",
-    "@react-three/drei": "^9.120.4",
     "@react-three/fiber": "^8.17.10",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
-    "howler": "^2.2.4",
     "posthog-js": "^1.376.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",
+    "@playwright/test": "^1.66.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
@@ -41,6 +43,7 @@
     "jsdom": "^25.0.1",
     "vite": "^6.0.1",
     "vitest": "^2.1.8",
-    "wrangler": "^3.90.0"
+    "wrangler": "^3.90.0",
+    "ws": "^8.23.3"
   }
 }

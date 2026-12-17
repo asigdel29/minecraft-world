@@ -1,25 +1,45 @@
+// The full-screen canvas owns the GPU context. The DOM owns accessible menus.
 import { Canvas } from "@react-three/fiber";
-import { PerspectiveCamera } from "@react-three/drei";
-
+import { Component } from "react";
+import { touch, useGame } from "./stores/gameStore";
 import Scene from "./Scene";
 
-// The world is now explored by driving a character (WASD / arrow keys) rather
-// than scrolling a fixed camera path. Input lives with the character controller
-// (Player.jsx) and the camera is positioned each frame to follow it, so this
-// component is just the canvas and the default camera the controller drives.
+/** Keep the page controls available if the browser cannot create a WebGL 2 context. */
+class GraphicsBoundary extends Component {
+  state = { failed: false };
+
+  /** Fall back to the DOM rather than retrying a lost context on every render. */
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  /** Show a recovery action in place of the play button. */
+  componentDidCatch(error) {
+    console.error("Park renderer failed", error);
+    useGame.setState({ error: "The park needs WebGL 2. Enable hardware acceleration and reload." });
+  }
+
+  /** Do not remount a failed context until the visitor requests a reload. */
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Preserve the drawing buffer for canvas replay. Avoid multisampling pixel art. */
 const Experience = () => {
+  const pixelRatio = useGame((s) => s.pixelRatio);
   return (
-    <Canvas
-      flat={true}
-      dpr={[1, 2]}
-      // preserveDrawingBuffer lets PostHog session replay snapshot the WebGL
-      // canvas; without it the captured frames read back blank.
-      gl={{ powerPreference: "high-performance", preserveDrawingBuffer: true }}
-      eventSource={document.getElementById("root")}
-    >
-      <PerspectiveCamera makeDefault fov={70} position={[0, 69, 30]} />
-      <Scene />
-    </Canvas>
+    <GraphicsBoundary>
+      <Canvas className="world" flat dpr={pixelRatio ?? [1, touch ? 1.5 : 2]}
+        camera={{ fov: 70, near: 0.035, far: 260 }}
+        gl={{ powerPreference: "high-performance", antialias: false, desynchronized: true, preserveDrawingBuffer: true }}
+        onCreated={({ gl }) => {
+          gl.domElement.tabIndex = 0;
+          gl.domElement.setAttribute("aria-label", "Voxel park");
+        }}>
+        <Scene />
+      </Canvas>
+    </GraphicsBoundary>
   );
 };
 

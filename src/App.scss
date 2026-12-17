@@ -1,22 +1,83 @@
-html,
-body,
-#root {
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  box-sizing: border-box;
-  touch-action: none;
+@use "./styles/tokens";
+@use "./components/Game/Title";
+@use "./components/Game/Menu";
+@use "./components/Game/Hud";
 
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  font-family: "Minecraft", Inter;
+html, body, #root { height: 100%; width: 100%; overflow: hidden; overscroll-behavior: none; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body {
+  background: linear-gradient(#6099fd, #c6edff 60%, #9de4c0);
+  font: 600 16px/1.35 var(--text);
+  color: var(--ink);
 }
-
-button {
-  font-family: inherit;
+button, input, select { color: inherit; font: inherit; }
+button, a { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button { border: none; padding: 0; background: none; cursor: pointer; }
+button:disabled { opacity: .59; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #3568e8; outline-offset: 3px; }
+input { font-size: max(16px, 1em); }
+.world canvas { touch-action: none; outline: none; -webkit-touch-callout: none; }
+.game-ui {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  pointer-events: none;
+  font-size: calc(16px * var(--gui));
+  --circle: clamp(42px, 3em, 58px);
+}
+.game-ui :is(button, a, input, dialog, .park-page, .panel) { pointer-events: auto; }
+.glyph { display: block; flex: none; width: 1.3em; height: 1.3em; }
+.circle, .tile-button, .close-button, .play-button, .tour-button, .profile {
+  display: inline-flex;
+  gap: .6em;
+  justify-content: center;
+  align-items: center;
+  background: var(--paper);
+  border: var(--stroke);
+  border-radius: 16px;
+  color: var(--ink);
+  font-weight: 900;
+  box-shadow: var(--shadow);
+  transition: transform var(--press), box-shadow var(--press);
+}
+.circle, .close-button {
+  width: var(--circle);
+  height: var(--circle);
+  border-radius: 50%;
+  flex: none;
+  .glyph { width: 53%; height: 53%; }
+}
+.close-button { width: 38px; height: 38px; font-size: 26px; box-shadow: 0 2px var(--ink); }
+.tile-button { min-height: 44px; padding: .6em 1em; }
+.primary { background: var(--lime); }
+.wide { width: 100%; }
+.panel, .game-dialog {
+  color: var(--ink);
+  border: var(--stroke);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: 0 6px var(--ink), 0 16px 40px #29174433;
+}
+.panel { padding: 1.15em; }
+.failure, .notice { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; }
+.failure { top: 32%; max-width: 410px; width: 90%; z-index: 60; }
+.failure button { display: flex; margin: 1em auto 0; }
+.notice { top: var(--top); padding: .6em 1.15em; border-radius: 16px; background: var(--ink); color: white; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.circle, .tile-button, .close-button, .profile, .play-button, .tour-button):not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px var(--ink);
+  }
+}
+:is(.circle, .tile-button, .close-button, .profile, .play-button, .tour-button):not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px var(--ink);
+}
+@media (max-height: 520px) {
+  :root { --edge: 10px; --stroke: 2px solid var(--ink); --shadow: 0 3px var(--ink); }
+  .game-ui { --circle: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-ui * { transition-duration: 0s; animation: none; }
+  .game-ui button:not(:disabled):is(:active, :hover) { transform: none; }
 }

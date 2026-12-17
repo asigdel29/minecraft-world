@@ -3,6 +3,7 @@ import { ImprovedNoise } from "three/examples/jsm/math/ImprovedNoise.js";
 import { PARK_BOUNDS } from "../Experience/park/attractions.js";
 import { B } from "./blocks.js";
 import { column, indexOf, inside, GROUND } from "./chunk.js";
+import { stampPark } from "./structures/park.js";
 
 export const SEED = 2905;
 const SEA = 43;
@@ -77,5 +78,6 @@ export function generateColumn(cx, cz, seed = SEED) {
     }
   }
   trees(c, seed, x0, z0);
+  stampPark(c);
   return c;
 }

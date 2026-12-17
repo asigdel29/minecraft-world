@@ -1,13 +1,3 @@
-// Data and pure validation for the amusement-park attractions — the single
-// source the scene (markers), the router, and the content pages all read.
-// Pure module: no three.js or React, so it stays unit-testable (the repo's
-// chunkGrid-style split — data + pure helpers here, thin wiring in JSX).
-//
-// This extends the manifest-driven world-bounds pattern: bounds are declared
-// once here and consumed by the controller clamp, save validation, and the
-// attraction placement check, so attractions and the walkable area cannot
-// drift apart.
-
 // The park occupies the flat centre. Hills start beyond these limits.
 export const PARK_BOUNDS = { minX: -45, maxX: 45, minZ: -50, maxZ: 55 };
 
@@ -84,12 +74,7 @@ export const ATTRACTIONS_BY_ROUTE = Object.fromEntries(
 
 export const getAttraction = (id) => ATTRACTIONS_BY_ID[id] || null;
 
-/**
- * Manifest copy sorted nearest-first to an `[x, z]` origin. Stable on the
- * declared order for ties (and never mutates the manifest). The ride-GLB
- * mount order uses this so a visitor's first paint shows the rides around
- * the spawn point before the far side of the park.
- */
+/** Return a copy sorted nearest-first to an [x, z] origin. */
 export const attractionsByProximity = (origin, manifest = ATTRACTIONS) =>
   manifest
     .map((attraction, index) => ({

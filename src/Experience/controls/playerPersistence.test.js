@@ -1,3 +1,4 @@
+// Reject invalid positions before they can redirect terrain streaming.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import {
@@ -34,6 +35,12 @@ describe("sanitizePlayerState", () => {
     expect(sanitizePlayerState({ pos: [1, 2, 3] })).toBe(null);
     expect(sanitizePlayerState({ pos: [1, 2, 3], yaw: "0" })).toBe(null);
   });
+
+  it("keeps the full body inside the playable grid", () => {
+    for (const pos of [[-512, 3, 4], [0, 127, 0], [3, -1, 4], [1, 48, 511.9]]) {
+      expect(sanitizePlayerState({ pos, yaw: 0 })).toBeNull();
+    }
+  });
 });
 
 describe("v3 save migration", () => {
@@ -52,6 +59,11 @@ describe("v3 save migration", () => {
   it("round-trips a transform through the v3 key", () => {
     savePlayerState({ x: 1, y: 2, z: 3 }, 0.5);
     expect(loadPlayerState()).toEqual({ pos: [1, 2, 3], yaw: 0.5 });
+  });
+
+  it("treats damaged JSON like a missing visit", () => {
+    localStorage.setItem(STORAGE_KEY, "{");
+    expect(loadPlayerState()).toBeNull();
   });
 
   it("ignores pre-park saves under the old key (respawn at spawn)", () => {
