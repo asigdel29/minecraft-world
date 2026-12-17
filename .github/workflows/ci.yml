@@ -1,9 +1,6 @@
 name: CI
 
-# Pull-request gate for the Vite/React app: lint, production build, and unit
-# tests must all pass before a branch can merge. There is no server-side suite
-# to run here (the multiplayer relay is a separate Cloudflare/PartyKit deploy),
-# so the gate stays fast and dependency-light.
+# Check the client, relay rules and voxel timing budgets before review.
 
 on:
   pull_request:
@@ -16,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    name: Lint, build, test
+    name: Lint, build, test and benchmark
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
@@ -29,3 +26,4 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - run: npm run bench
