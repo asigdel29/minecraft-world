@@ -116,7 +116,8 @@ Deploy only the Vite output. The old model pipeline, decoders, audio and game fo
 
 The frontend is a static Vite build. `vercel.json` supplies headers and attraction route rewrites.
 The relay uses `relay.js` and the SQLite Durable Object in `wrangler.toml`.
-The deploy workflow publishes the relay after checks on pushes to `develop` or `main`.
+Pushes to `develop` and `main` run the release checks. Only `main` automatically publishes the relay.
+Manual workflow runs also publish the selected revision after checks. Coordinate them with the live frontend.
 The v2 client requires the v2 relay. An incompatible relay leaves the client in solo mode.
 Verify the relay and frontend together before a public release.
 

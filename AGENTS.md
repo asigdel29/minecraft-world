@@ -10,8 +10,8 @@ Use the repository checks as ground truth. Do not trust stale summaries.
 The working replacement is a creative voxel park.
 It contains the gallery house, seven attractions, wall prints, deep links, chat, avatars and shared SQLite edits.
 The baked models, decoders, old cameras, model pipeline, music and game fonts have been removed.
-The current implementation is the top of a five-branch stack based on `develop` at `400e508`.
-Use the complete stack for play and release checks. The early branches have temporary previews.
+The park was built in a five-branch stack based on `develop` at `400e508`.
+Use the complete stack for play and release checks. The table records each branch at its initial review.
 
 | Branch | PR base | Scope | Unit tests passed |
 | --- | --- | --- | ---: |
@@ -23,7 +23,9 @@ Use the complete stack for play and release checks. The early branches have temp
 
 The park branch retires tests tied to deleted models and controllers.
 Check [open pull requests](https://github.com/asigdel29/minecraft-world/pulls) for current CI and review status.
-Keep the owner in charge of merges. The relay deployment runs on pushes to `develop` and `main`.
+Keep the owner in charge of merges. Both `develop` and `main` run release checks.
+Only pushes to `main` automatically publish the relay. A manual workflow run also publishes the selected revision.
+Keep the live relay on v1 until the frontend and relay can switch to v2 together. See [#151](https://github.com/asigdel29/minecraft-world/issues/151).
 
 ## Commands
 

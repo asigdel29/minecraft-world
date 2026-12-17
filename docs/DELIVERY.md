@@ -38,6 +38,8 @@ Report the simulator and browser versions. Keep real-device frame measurements s
 [Track issue #151](https://github.com/asigdel29/minecraft-world/issues/151)
 
 The frontend and relay deploy separately. Mixing v1 and v2 leaves shared editing unavailable.
+Pushes to `develop` validate the build and skip publishing the relay. Pushes to `main` and manual runs of the deploy workflow publish after checks.
+Keep the live relay on v1 until the coordinated switch. Use a separate relay for v2 preview testing.
 Test the final frontend and relay together in an isolated environment, including all four functional browser cases, the real WebSocket load waves and two desktop visitors alongside iOS and Android.
 Verify shared placement, breaking, motion, print protection, reconnect, saved air, presence cleanup and an authorized reset on disposable data.
 Record the build IDs and rehearse rollback before the owner schedules a release. Never reset the public room for a test.

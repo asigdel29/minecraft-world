@@ -1,8 +1,7 @@
 name: Deploy multiplayer relay
 
-# Deploy the Cloudflare Worker relay (relay.js). A push to develop or main first
-# re-runs the CI gate, including the voxel benchmarks. Only then does the
-# relay deploy, so a broken build never ships the backend.
+# Both branches run the CI gate. Only main publishes automatically because
+# the live frontend must use the same protocol as the shared relay.
 #
 # The relay is a standalone Worker + SQLite Durable Object (wrangler.toml),
 # published to the account's free *.workers.dev subdomain. The static front end
@@ -41,6 +40,7 @@ jobs:
   deploy:
     name: Deploy relay
     needs: checks
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
