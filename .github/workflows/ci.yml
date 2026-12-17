@@ -27,3 +27,36 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run bench
+
+  integration:
+    name: Chromium and local relay
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Verify 20 Hz delivery and SQLite convergence
+        run: |
+          npm run relay:dev -- --ip 127.0.0.1 --port 8790 --inspector-port 9230 --persist-to .wrangler/load &
+          relay=$!
+          trap 'kill "$relay" 2>/dev/null || true' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8790/
+          npm run relay:load
+      - run: npx playwright install --with-deps chromium
+      # The strict frame suite needs a calibrated high-refresh display.
+      - name: Run the production preview journeys
+        run: npm run e2e -- e2e/park.spec.js
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: chromium-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
