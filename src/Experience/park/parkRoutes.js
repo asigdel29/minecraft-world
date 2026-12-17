@@ -1,7 +1,7 @@
 // Pure URL resolution for park deep links. The attraction manifest owns the
 // route table; this module maps location paths to attractions and back. The
 // history wiring (pushState / popstate listeners) stays in the thin
-// useParkRouting hook — the resolution here is three.js-free and unit-tested.
+// App — the resolution here is three.js-free and unit-tested.
 
 import { ATTRACTIONS } from "./attractions";
 

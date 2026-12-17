@@ -18,7 +18,10 @@ const AttractionPageShell = ({ title, tagline, onBack, children }) => {
   useEffect(() => {
     if (!onBack) return undefined;
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") onBack();
+      if (event.key !== "Escape" || event.repeat) return;
+      // A deep link can register this listener before the canvas registers Pause.
+      event.preventDefault();
+      onBack();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);

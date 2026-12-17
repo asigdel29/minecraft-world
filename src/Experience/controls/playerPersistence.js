@@ -4,10 +4,10 @@
 // so corrupt or hand-edited storage can never crash the spawn, and so it can be
 // unit-tested without a DOM.
 
-// v3 (LOR-2423): the night-park revision reshapes the walkable world, so
-// pre-park saves under the old "mc-player-state" key are deliberately not
-// migrated — a returning visitor respawns at spawn rather than inside
-// possibly-invalid geometry. The old key is left untouched in storage.
+// Restore a park visit only inside the playable grid. A missing save uses the plaza.
+import { BORDER, HEIGHT } from "../../voxel/chunk.js";
+import { BODY, HALF } from "../../voxel/physics.js";
+
 export const STORAGE_KEY = "mc-player-state-v3";
 
 // Seconds between throttled saves while moving — frequent enough to feel
@@ -25,6 +25,8 @@ export const sanitizePlayerState = (raw) => {
   if (!Array.isArray(pos) || pos.length !== 3) return null;
   if (!pos.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
   if (typeof yaw !== "number" || !Number.isFinite(yaw)) return null;
+  if (Math.abs(pos[0]) > BORDER - HALF || Math.abs(pos[2]) > BORDER - HALF ||
+      pos[1] < 0 || pos[1] > HEIGHT - BODY) return null;
   return { pos: [pos[0], pos[1], pos[2]], yaw };
 };
 

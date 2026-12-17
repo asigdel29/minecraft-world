@@ -1,28 +1,10 @@
-// Data and pure validation for the amusement-park attractions — the single
-// source the scene (markers), the router, and the content pages all read.
-// Pure module: no three.js or React, so it stays unit-testable (the repo's
-// chunkGrid-style split — data + pure helpers here, thin wiring in JSX).
-//
-// This extends the manifest-driven world-bounds pattern: bounds are declared
-// once here and consumed by the controller clamp, save validation, and the
-// attraction placement check, so attractions and the walkable area cannot
-// drift apart.
-
-// Walkable world extents, in world units. Derived from the baked lawn the
-// character controller already clamps to (Player.jsx BOUNDS) so behaviour is
-// unchanged; when the park island manifest lands this should be re-derived
-// from it, the same way terrain derives WORLD_EXTENTS from its chunk manifest.
+// The park occupies the flat centre. Hills start beyond these limits.
 export const PARK_BOUNDS = { minX: -45, maxX: 45, minZ: -50, maxZ: 55 };
 
-// The visitor spawn point on the lawn, [x, z] — the y is terrain height and
-// stays in Player.jsx, which drops the character on mount. Declared here so
-// the GLB load order (see attractionsByProximity) and the player start cannot
-// drift apart.
+// Spawn on the plaza path. The voxel grid supplies the floor height.
 export const PARK_SPAWN = [0, 20];
 
-// The seven attractions (LOR-2423 spec). `position` is [x, ground, z]; the y
-// entry is a manifest placeholder (0) — markers drop to the terrain height at
-// mount, so the scene stays correct when the ground under an attraction moves.
+// Each structure takes its horizontal origin from [x, ground, z].
 export const ATTRACTIONS = [
   {
     id: "agent-arcade",
@@ -92,12 +74,7 @@ export const ATTRACTIONS_BY_ROUTE = Object.fromEntries(
 
 export const getAttraction = (id) => ATTRACTIONS_BY_ID[id] || null;
 
-/**
- * Manifest copy sorted nearest-first to an `[x, z]` origin. Stable on the
- * declared order for ties (and never mutates the manifest). The ride-GLB
- * mount order uses this so a visitor's first paint shows the rides around
- * the spawn point before the far side of the park.
- */
+/** Return a copy sorted nearest-first to an [x, z] origin. */
 export const attractionsByProximity = (origin, manifest = ATTRACTIONS) =>
   manifest
     .map((attraction, index) => ({

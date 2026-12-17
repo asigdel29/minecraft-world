@@ -1,129 +1,127 @@
-# anu-minecraft-world
+<!-- Project overview, controls and local verification. -->
+# anu's world
 
-Anu's interactive 3D portfolio — an explorable Minecraft world you walk around
-in the browser, rendered with [React Three Fiber](https://r3f.docs.pmnd.rs/).
+A creative voxel park and interactive portfolio. Explore the three-storey gallery, read the wall prints, and visit seven attractions.
+Build with 59 original blocks. Other visitors see the same edits, characters and chat.
+The house is editable. The wall prints and their front cells are protected.
 
-You control a classic blocky character in third person and **explore the grounds
-and house freely**. The centrepiece is a three-storey, Kathmandu-style brick
-house in the Minecraft voxel idiom; walk through the front door and up the
-floors to find content framed on each level: about + manual on the ground
-floor, projects on the middle floor, and links + a reading shelf on the top
-floor — plus a vintage computer that opens a guestbook. Walk up to any of them
-and press **E** (or tap/click) to open it. The grounds are dressed with a walled
-garden, gate, trees, a garage, a flat rooftop (water tank, solar panels,
-satellite dish), prayer flags, lighting, an idling dog, drifting birds, and
-chimney smoke.
-
-It is also lightly **multiplayer**: customize your blocky character, then see
-other visitors walking the same world in real time, with name tags and chat. The
-presence relay is live as a Cloudflare Worker at
-`anu-minecraft-world.anubhavsigdel.workers.dev`. Multiplayer is optional — if the
-relay is unreachable the world still loads and plays solo.
-
-Live: [sigdel.world](https://sigdel.world)
+The park contains Agent Arcade, The Factory, Fortune, Idea Graveyard, Hardware Workshop, Launches and The Library.
+The attraction pages retain their links, including `/arcade`.
 
 ## Controls
 
-- **Move** — `W` `A` `S` `D` or the arrow keys (on touch, the on-screen
-  joystick); movement is relative to the camera.
-- **Look** — drag the mouse / a finger to orbit the third-person camera; the
-  wheel zooms.
-- **Jump** — `Space` (or the on-screen button).
-- **Interact** — walk up to a panel or the guestbook and press `E`; clicking or
-  tapping it still works too.
-- **Customize** — open the character customizer (auto-shown on first visit, or
-  via the customize button) to set your name and skin/shirt/pants colors; your
-  look is saved locally and shown to other players.
-- **Chat** — type in the chat box (`T`) to talk to anyone else currently in the world.
-- **Share** — the share button copies the world link so others can join you.
-- **Mobile** — on a phone or tablet, hold the device in landscape (a hint nudges
-  you to rotate from portrait): a left-hand joystick moves, drag anywhere to
-  look, and on-screen jump and "Use" buttons cover the rest.
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Left stick |
+| Look | Mouse with pointer lock; drag if lock is unavailable | Drag the scene |
+| Jump | Space | Up button |
+| Toggle creative flight | Double-tap Space | Wing button |
+| Rise or descend in flight | Space or Shift | Up or down button |
+| Sprint | Ctrl or double-tap W | Outer edge of the stick |
+| Sneak | Shift | Down button |
+| Break a block | Left click | Hold the scene |
+| Place a block or read a print | Right click | Tap the scene; Use opens a targeted print |
+| Pick a block | Middle click | Select it in the inventory |
+| Select a slot | 1–9 or mouse wheel | Tap the hotbar |
+| Inventory | E | Backpack button |
+| Change camera | F5 | Camera button |
+| Chat | T | Chat button |
+| Player list | Hold Tab | — |
+| Hide HUD | F1 | — |
+| Frame stats | F3 or Options | Options |
+| Pause | Escape | Pause button |
 
-The interior content (which framed panel sits on which floor, its image, and the
-modal it opens) is defined in one place — [`src/data/floors.js`](src/data/floors.js).
+Chat also accepts local commands: `/spawn`, `/tp x y z`, `/time set day`, `/time set night`, and `/help`.
+The title has character, sound, share, tour and options controls.
+Audio starts only after a gesture. Portrait and landscape layouts are supported.
 
-## Tech
+## Local development
 
-- **React + Vite** single-page app (static frontend; no Vercel backend)
-- **three.js / React Three Fiber / drei** for the 3D scene
-- **KTX2 + Draco** compressed glTF models (self-hosted decoders under
-  `public/basis` and `public/draco`), **zustand** for UI and multiplayer state,
-  **SCSS** for styling
-- **Cloudflare Worker + SQLite Durable Object** (`worker.js`) for optional
-  multiplayer presence and chat — a relay-only `world` room, no durable state
-- **PostHog** product analytics + **Vercel Web Analytics / Speed Insights**
-
-## Develop
+Use Node.js 20 or later.
 
 ```bash
-npm install
-npm run dev        # start the dev server
-npm run relay:dev  # run the Cloudflare Worker relay locally (wrangler, port 8787)
-npm run build      # production build to dist/
-npm run lint       # ESLint
-npm test           # Vitest unit suite
+npm ci
+npm run relay:dev
 ```
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, the
-production build, and the unit suite on every pull request. The unit tests cover
-the pure logic the 3D scene relies on — step-up and camera-follow math, the
-multiplayer wire protocol, character validation, remote interpolation, and
-orientation detection — so the gameplay rules can change with confidence.
+Create `.env` from `.env.example`. Set `VITE_MULTIPLAYER_HOST=localhost:8787`.
+Start the client in another terminal:
 
-For multiplayer in local dev, run `npm run relay:dev` alongside `npm run dev` and
-set `VITE_MULTIPLAYER_HOST=localhost:8787`. Without it, the client simply runs
-solo.
+```bash
+npm run dev
+```
 
-## Environment
+Leave `VITE_MULTIPLAYER_HOST` empty for solo play. Solo edits last for the current visit.
+Connected edits persist in the local relay's SQLite database.
+Local state under `.wrangler/` does not affect the public park.
 
-Analytics is optional and disabled until configured. Copy `.env.example` to
-`.env` (local) or set the vars in Vercel → Settings → Environment Variables:
+## Verification
+
+```bash
+npm run lint
+npm test
+npm run build
+npm run bench
+npx playwright install chromium
+npm run e2e
+```
+
+Pull requests run the four functional Chromium journeys and a separate relay load test.
+Run the full suite on a high-refresh display for the two additional frame measurements.
+The browser tests create a separate relay and a new local database for each run.
+They test pixels, movement, pointer lock, camera modes, protected prints, navigation, shared edits, reload and visitor departure.
+The frame tests retain all intervals over ten seconds with Auto quality off.
+They fail if p99 exceeds 8.3 ms on desktop or 16.7 ms in the touch profile.
+The last 60 Hz browser run missed both limits. See [measured results](docs/LOAD.md).
+
+Run the isolated relay load check in two terminals:
+
+```bash
+npm run relay:dev -- --ip 127.0.0.1 --port 8790 --inspector-port 9230 --persist-to .wrangler/load
+```
+
+```bash
+npm run relay:load
+```
+
+The script accepts loopback hosts only. It checks 10, 25, 50 and 100 clients at 20 Hz.
+Each client must receive every pose and edit. Its final block grid must match the SQLite snapshot.
+
+## Configuration
 
 | Variable | Purpose |
 | --- | --- |
-| `VITE_PUBLIC_POSTHOG_KEY` | PostHog project key; when unset, PostHog is a no-op |
-| `VITE_PUBLIC_POSTHOG_HOST` | PostHog host (default `https://us.i.posthog.com`) |
-| `VITE_MULTIPLAYER_HOST` | Cloudflare Worker relay host (`localhost:8787` in dev; `anu-minecraft-world.anubhavsigdel.workers.dev` in prod); when unset or unreachable, the client runs solo |
+| `VITE_MULTIPLAYER_HOST` | Relay host without a scheme. Loopback uses `ws`; other hosts use `wss`. |
+| `VITE_PUBLIC_POSTHOG_KEY` | Optional public project key. An empty value disables PostHog. |
+| `VITE_PUBLIC_POSTHOG_HOST` | PostHog host. Default: `https://us.i.posthog.com`. |
+| `ADMIN_TOKEN` | Relay secret for the owner reset endpoint. Never use a `VITE_` prefix. |
 
-Vercel Web Analytics and Speed Insights need no keys — enable them for the
-project in the Vercel dashboard.
+The canvas retains `preserveDrawingBuffer: true` for replay capture.
+Vercel Analytics and Speed Insights retain their existing integrations.
 
-## Documentation
+## Architecture and assets
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — project layout and key
-  decisions (content/presentation split, code splitting, caching, baked
-  signage, multiplayer presence).
-- [`docs/SECURITY.md`](docs/SECURITY.md) — security review and response headers.
+- [Architecture](docs/ARCHITECTURE.md): voxel storage, meshes, input and synchronization.
+- [Security](docs/SECURITY.md): validation, limits, secrets and reset behavior.
+- [Assets](docs/ASSETS.md): original textures, audio, fonts and retained portfolio art.
+- [Design](docs/design/genzcore.md): palette, type and interaction rules.
+- [Measurements](docs/LOAD.md): timing results, load results and test limits.
+- [Agent handoff](AGENTS.md): repository state, checks and continuation procedure.
 
-## Deployment
+The production build contains procedural voxel geometry, portfolio images and self-hosted fonts.
+Deploy only the Vite output. The old model pipeline, decoders, audio and game fonts have been removed.
+[View the park and inventory captures](docs/design/genzcore.md#visual-review).
 
-Static deploy on Vercel (see [`vercel.json`](vercel.json)); pushes to `main`
-deploy automatically. No serverless functions are used, so there is no Vercel
-compute cost — only CDN bandwidth.
+## Release
 
-The multiplayer relay deploys separately to **Cloudflare** as a Worker. A merge
-to `develop` or `main` runs the CI gate and then
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) publishes the
-Worker with `npx wrangler deploy` (configured by [`wrangler.toml`](wrangler.toml)),
-authenticated by the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repo
-secrets. The relay is a Worker plus a SQLite-backed Durable Object on the free
-plan, so it costs nothing to run. It currently runs at
-`anu-minecraft-world.anubhavsigdel.workers.dev`; point `VITE_MULTIPLAYER_HOST` at
-that host. It is independent of the Vercel deploy: if it is down or unset, the
-world still loads and plays solo.
-
-Caching policy:
-
-- Content-hashed build assets (`/assets`) and vendored decoders
-  (`/fonts`, `/basis`, `/draco`) are cached immutably for a year.
-- Assets that change between deploys (`/models`, `/images`, `/cubemap`,
-  `/audio`, `/media`) use `max-age=0, must-revalidate`, so the browser
-  revalidates against the ETag — a 304 (no re-download) when unchanged, fresh
-  bytes when changed.
-- `index.html` is always revalidated so deploys go live immediately.
+The frontend is a static Vite build. `vercel.json` supplies headers and attraction route rewrites.
+The relay uses `relay.js` and the SQLite Durable Object in `wrangler.toml`.
+Pushes to `develop` and `main` run the release checks. Only `main` automatically publishes the relay.
+Manual workflow runs also publish the selected revision after checks. Coordinate them with the live frontend.
+The v2 client requires the v2 relay. An incompatible relay leaves the client in solo mode.
+Verify the relay and frontend together before a public release.
 
 ## Credits
 
-The immersive Minecraft world is built on the wonderful open-source folio
-template by **Andrew Woan** — full credit to him for the original 3D scene. See [`LICENSE.md`](LICENSE.md).
+The original portfolio template and scene came from Andrew Woan.
+The voxel replacement retains the portfolio content and the original [MIT license](LICENSE.md).

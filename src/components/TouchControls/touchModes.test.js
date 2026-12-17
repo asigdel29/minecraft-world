@@ -7,15 +7,12 @@ import {
   CONTROLS_HIDDEN,
 } from "./touchModes";
 
-// The park-nav modes map one-to-one onto touch layouts: roaming shows the
-// movement controls, a balloon-cam flight swaps them for the stop control,
-// and an open page yields entirely to the page shell's back button.
 describe("controlsForParkMode", () => {
   it("shows movement controls while roaming the park", () => {
     expect(controlsForParkMode("park")).toBe(CONTROLS_ROAM);
   });
 
-  it("swaps to the stop control while the balloon-cam flies", () => {
+  it("uses flight controls while flying", () => {
     expect(controlsForParkMode("flying")).toBe(CONTROLS_FLIGHT);
   });
 

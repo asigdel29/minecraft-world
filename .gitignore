@@ -34,3 +34,8 @@ blender files/
 # Local env (keys)
 .env
 .env.local
+.dev.vars
+.wrangler/
+.argent/
+test-results/
+playwright-report/

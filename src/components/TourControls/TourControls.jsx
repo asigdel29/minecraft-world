@@ -1,60 +1,24 @@
-import "./TourControls.scss";
+// Tour buttons move to real viewpoints rather than steering a separate camera.
 import { useTourStore } from "../../Experience/stores/tourStore";
-import { FLOOR_KEYS, FLOOR_LABELS } from "../../Experience/controls/tour";
-import { playSound } from "../../utils/audioSystem";
+import { paintings } from "../../voxel/structures/park.js";
+import { openPrint } from "../Game/content";
 
-/**
- * HUD for the stepped guided tour. Shown only while the tour is active, it
- * labels the floor currently framed and lets the visitor step between floors or
- * conclude the tour. Previous is disabled on the ground floor and Next on the
- * top floor.
- */
+/** Keep the current page accessible without requiring a pointer lock. */
 export default function TourControls() {
-  const isTourActive = useTourStore((s) => s.isTourActive);
-  const currentFloor = useTourStore((s) => s.currentFloor);
-  const nextFloor = useTourStore((s) => s.nextFloor);
-  const prevFloor = useTourStore((s) => s.prevFloor);
-  const endTour = useTourStore((s) => s.endTour);
-
-  if (!isTourActive) return null;
-
-  const isFirst = currentFloor === 0;
-  const isLast = currentFloor === FLOOR_KEYS.length - 1;
-
-  const step = (action) => () => {
-    playSound("buttonClick");
-    action();
-  };
-
+  const { current, previous, next, endTour } = useTourStore();
+  const panel = paintings[current];
   return (
-    <div className="tour-controls">
-      <div className="tour-controls-label">{FLOOR_LABELS[currentFloor]}</div>
-      <div className="tour-controls-hint">Press E to interact with a poster</div>
-      <div className="tour-controls-buttons">
-        <button
-          type="button"
-          className="tour-btn"
-          onClick={step(prevFloor)}
-          disabled={isFirst}
-        >
-          Previous
-        </button>
-        <button
-          type="button"
-          className="tour-btn"
-          onClick={step(nextFloor)}
-          disabled={isLast}
-        >
-          Next
-        </button>
-        <button
-          type="button"
-          className="tour-btn tour-btn--end"
-          onClick={step(endTour)}
-        >
-          Conclude
-        </button>
+    <nav className="tour panel" aria-label="Park tour">
+      <button className="close-button" aria-label="End tour" onClick={endTour}>&times;</button>
+      <p className="eyebrow">Park tour &nbsp; {current + 1} / {paintings.length}</p>
+      <h2 aria-live="polite">{panel.title}</h2>
+      <div className="tour-actions">
+        <button className="tile-button" disabled={current === 0} onClick={previous}>Previous</button>
+        <button className="tile-button primary" onClick={() => openPrint(panel)}>Open</button>
+        {current < paintings.length - 1
+          ? <button className="tile-button" onClick={next}>Next</button>
+          : <button className="tile-button" onClick={endTour}>Explore</button>}
       </div>
-    </div>
+    </nav>
   );
 }

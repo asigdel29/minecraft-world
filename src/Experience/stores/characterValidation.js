@@ -22,11 +22,12 @@ export const sanitizeUsername = (value, max = MAX_USERNAME_LENGTH) =>
  */
 export const sanitizeCharacterUpdate = (partial) => {
   const next = {};
-  if (partial && "username" in partial) {
+  if (!partial || typeof partial !== "object" || Array.isArray(partial)) return next;
+  if ("username" in partial) {
     next.username = sanitizeUsername(partial.username);
   }
   for (const key of ["headColor", "bodyColor", "legColor"]) {
-    if (partial && key in partial && isHexColor(partial[key])) {
+    if (isHexColor(partial[key])) {
       next[key] = partial[key];
     }
   }

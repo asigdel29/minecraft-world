@@ -1,0 +1,9 @@
+<!-- The title sticker, with a clear margin for a rounded home-screen mask. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path fill="#a0eaff" d="M0 0H100V100H0Z"/>
+  <g transform="translate(18 24) rotate(-7 32 26)">
+    <path d="M0 9h9V0h18v9h9V0h18v9h9v18h-9v9h-9v9h-9v9h-9v-9h-9v-9H9v-9H0Z"
+      stroke="#2b2041" stroke-width="6" stroke-linejoin="round" fill="#ff5189"/>
+    <path fill="#fff" d="M10 8h12v7H10zM5 15h6v7H5z"/>
+  </g>
+</svg>

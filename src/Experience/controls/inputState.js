@@ -12,10 +12,17 @@ export const input = {
   right: false,
   jump: false,
   run: false,
-  interact: false,
+  sneak: false,
+  break: false,
+  place: false,
 };
 
+/** The frame consumes deltas, not a queue of pointer events. */
+export const look = { x: 0, y: 0 };
+
+/** Clear pointer motion as well as held keys on blur or menu entry. */
 export const resetInput = () => {
+  look.x = look.y = 0;
   Object.keys(input).forEach((action) => {
     input[action] = false;
   });
