@@ -1,8 +1,10 @@
 // Keep presence changes and the bounded world log separate from motion updates.
 import { useEffect } from "react";
 import { create } from "zustand";
-import { appendLog, clampChat } from "./multiplayerProtocol.js";
-import { columnKey, indexOf } from "../../voxel/chunk.js";
+import { appendLog, clampChat, roomUrl } from "./multiplayerProtocol.js";
+import { connectRoom } from "./roomConnection.js";
+import { useCharacterStore } from "./characterStore.jsx";
+import { notify } from "./gameStore.js";
 
 /** The title, HUD and guestbook share one roster and one activity log. */
 export const useMultiplayerStore = create((set, get) => ({
@@ -24,23 +26,26 @@ export const useMultiplayerStore = create((set, get) => ({
   },
 }));
 
-/** Keep solo edits in the same sparse column map used by terrain jobs. */
+/** Couple network lifetime to the voxel scene rather than any particular menu. */
 export function useMultiplayer(game) {
   useEffect(() => {
-    game.network = {
-      peers: new Map(),
-      move() {},
-      request() {},
-      forget() {},
-      edit(x, y, z, block) {
-        const key = columnKey(x >> 4, z >> 4);
-        const cells = game.edits.get(key) ?? new Map();
-        cells.set(indexOf(x, y, z), block);
-        game.edits.set(key, cells);
-        game.world.setBlock(x, y, z, block);
-        game.stream.changed(x, y, z);
-      },
+    const room = connectRoom(game, roomUrl(import.meta.env.VITE_MULTIPLAYER_HOST), {
+      character: useCharacterStore.getState,
+      roster: (online, players) => useMultiplayerStore.setState({ online, players }),
+      log: useMultiplayerStore.getState().pushLog,
+      notice: notify,
+    });
+    game.network = room;
+    useMultiplayerStore.setState({ chat: room.chat });
+    const unsubscribe = useCharacterStore.subscribe((state, previous) => {
+      if (state.username !== previous.username || state.headColor !== previous.headColor ||
+          state.bodyColor !== previous.bodyColor || state.legColor !== previous.legColor) room.profile();
+    });
+    return () => {
+      unsubscribe();
+      room.dispose();
+      useMultiplayerStore.setState({ chat: null });
+      game.network = null;
     };
-    return () => { game.network = null; };
   }, [game]);
 }

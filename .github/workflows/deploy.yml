@@ -1,7 +1,7 @@
 name: Deploy multiplayer relay
 
-# Deploy the Cloudflare Worker relay (worker.js). A push to develop or main first
-# re-runs the CI gate (lint + build + unit tests); only when that passes does the
+# Deploy the Cloudflare Worker relay (relay.js). A push to develop or main first
+# re-runs the CI gate. Only then does the
 # relay deploy, so a broken build never ships the backend.
 #
 # The relay is a standalone Worker + SQLite Durable Object (wrangler.toml),

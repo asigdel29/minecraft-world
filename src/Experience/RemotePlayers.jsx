@@ -1,15 +1,9 @@
+// React manages roster membership only. Each avatar reads its own mutable timeline.
 import { useMultiplayerStore } from "./stores/useMultiplayer";
 import RemotePlayer from "./RemotePlayer";
 
-// Renders one RemotePlayer for every peer the multiplayer store is tracking.
-export default function RemotePlayers() {
-  const remotePlayers = useMultiplayerStore((s) => s.remotePlayers);
-
-  return (
-    <>
-      {Object.entries(remotePlayers).map(([id, data]) => (
-        <RemotePlayer key={id} data={data} />
-      ))}
-    </>
-  );
+/** A live slot corresponds to one visitor, independent of the chosen name. */
+export default function RemotePlayers({ game }) {
+  const players = useMultiplayerStore((s) => s.players);
+  return players.map((peer) => <RemotePlayer key={peer.slot} game={game} peer={peer} />);
 }
