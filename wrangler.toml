@@ -1,4 +1,4 @@
-# Cloudflare Worker config for the multiplayer relay (worker.js).
+# Cloudflare Worker config for the multiplayer relay (relay.js).
 #
 # Deploys to the free *.workers.dev subdomain on the project's own Cloudflare
 # account — no custom domain or DNS migration required. The Durable Object uses
@@ -6,7 +6,7 @@
 # Workers Free plan allows.
 
 name = "anu-minecraft-world"
-main = "worker.js"
+main = "relay.js"
 compatibility_date = "2026-06-19"
 workers_dev = true
 

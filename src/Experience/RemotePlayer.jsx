@@ -1,148 +1,64 @@
-import { useRef, useMemo } from "react";
-import * as THREE from "three";
+// Render the same six-piece character for each visitor on the room timeline.
+import { useEffect, useMemo, useRef } from "react";
+import { CanvasTexture, SRGBColorSpace } from "three";
 import { useFrame } from "@react-three/fiber";
-import { Text, Billboard, useAnimations } from "@react-three/drei";
+import { LERP_SPEED, dampFraction, samplePose } from "./remoteInterp";
+import Avatar from "./voxel/Avatar";
 
-import { useGLTFWithKTX2 } from "./utils/useGLTFWithKTX2";
-import { LERP_SPEED, dampFraction, stepAngle } from "./remoteInterp";
+/** Repaint the tag only on a new name, chat message or expiry. */
+function paintTag(texture, text) {
+  if (texture.name === text) return;
+  texture.name = text;
+  const ctx = texture.image.getContext("2d");
+  ctx.clearRect(0, 0, 512, 64);
+  ctx.font = '800 32px "DM Sans", sans-serif';
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const width = Math.min(512, ctx.measureText(text).width + 36);
+  ctx.fillStyle = "#261d40e6";
+  ctx.fillRect(256 - width / 2, 0, width, 64);
+  ctx.fillStyle = "#fffbee";
+  ctx.fillText(text, 256, 32, 476);
+  texture.needsUpdate = true;
+}
 
-// A single remote visitor: the shared player model, eased toward the latest
-// position/yaw/action received over the socket, with a floating name tag. The
-// model reuses the local player's GLB and is cloned per peer so each can be
-// tinted independently from its broadcast appearance (default until a peer
-// sends colours).
-const MODEL_PATH = "/models/PlayerT.glb";
-const CHAT_DURATION = 5000; // ms a chat speech bubble stays visible
-
-// Classify a mesh node into a body zone by name (mirrors PlayerT's own tinting).
-const classifyZone = (object) => {
-  let cur = object;
-  while (cur) {
-    const n = (cur.name || "").toLowerCase();
-    if (n.includes("head")) return "head";
-    if (n.includes("leg") || n.includes("ll") || n.includes("rl")) return "leg";
-    if (n.includes("arm") || n.includes("body")) return "body";
-    cur = cur.parent;
-  }
-  return "body";
-};
-
-export default function RemotePlayer({ data }) {
+/** Keep pose and texture ownership across membership changes. */
+export default function RemotePlayer({ peer, game }) {
   const group = useRef();
-  const targetPos = useRef(new THREE.Vector3());
-  const targetYaw = useRef(0);
+  const tag = useRef();
+  const pose = useRef({ x: 0, z: 0, y: 0, pitch: 0, yaw: 0, stride: 0, motion: 0 });
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 64;
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    return map;
+  }, []);
+  useEffect(() => () => texture.dispose(), [texture]);
 
-  const { scene, animations } = useGLTFWithKTX2(MODEL_PATH);
-
-  // Clone the scene so each remote player owns its materials to tint.
-  const clonedScene = useMemo(() => {
-    const clone = scene.clone(true);
-    const colors = data.character || {};
-    clone.traverse((object) => {
-      if (!object.isMesh) return;
-      const map = object.material.map || object.material.emissiveMap || null;
-      if (map) {
-        map.magFilter = THREE.NearestFilter;
-        map.minFilter = THREE.NearestFilter;
-        map.generateMipmaps = false;
-      }
-      const basic = new THREE.MeshBasicMaterial({
-        map: map ? map.clone() : null,
-      });
-      const zone = classifyZone(object);
-      if (zone === "head" && colors.headColor) {
-        basic.color = new THREE.Color(colors.headColor);
-      } else if (zone === "body" && colors.bodyColor) {
-        basic.color = new THREE.Color(colors.bodyColor);
-      } else if (zone === "leg" && colors.legColor) {
-        basic.color = new THREE.Color(colors.legColor);
-      }
-      object.material = basic;
-    });
-    return clone;
-    // Re-clone when character colours change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    scene,
-    data.character?.headColor,
-    data.character?.bodyColor,
-    data.character?.legColor,
-  ]);
-
-  const { actions } = useAnimations(animations, group);
-
-  // Ease toward the latest network transform each frame.
-  useFrame((_, delta) => {
-    if (!group.current) return;
-    const step = Math.min(delta, 0.1);
-
-    if (data.pos) {
-      targetPos.current.set(data.pos[0], data.pos[1], data.pos[2]);
-    }
-    if (data.yaw !== undefined) {
-      targetYaw.current = data.yaw;
-    }
-
-    group.current.position.lerp(
-      targetPos.current,
-      dampFraction(LERP_SPEED, step)
-    );
-    group.current.rotation.y = stepAngle(
-      group.current.rotation.y,
-      targetYaw.current,
-      LERP_SPEED * step
-    );
-
-    // Play the animation matching the broadcast action.
-    const wantAction = data.action || "idle";
-    for (const [name, clip] of Object.entries(actions)) {
-      if (name === wantAction && !clip.isRunning()) {
-        clip.reset().fadeIn(0.2).play();
-      } else if (name !== wantAction && clip.isRunning()) {
-        clip.fadeOut(0.2);
-      }
-    }
-  });
-
-  const username = data.character?.username || "";
-  const showBubble =
-    data.chatBubble && Date.now() - (data.chatBubbleTs || 0) < CHAT_DURATION;
+  useFrame(({ camera }, delta) => {
+    const p = pose.current;
+    const { x, z } = p;
+    group.current.visible = false;
+    if (!game.network || !samplePose(peer.samples, game.network.serverTime(), p)) return;
+    const distance = (camera.position.x - p.x) ** 2 + (camera.position.z - p.z) ** 2 +
+      (camera.position.y - p.y - 1.5) ** 2;
+    if (distance < 0.45 || distance > Math.min(80, game.distance * 13) ** 2) return;
+    group.current.visible = true;
+    p.motion += ((p.walking ? 1 : 0) - p.motion) * dampFraction(LERP_SPEED, delta);
+    p.stride += Math.min(1, Math.hypot(x - p.x, z - p.z));
+    tag.current.position.set(p.x, p.y + 2.14, p.z);
+    const text = peer.bubble?.until > Date.now() ? peer.bubble.text : peer.character.username;
+    paintTag(texture, text.length > 30 ? `${text.slice(0, 27)}...` : text);
+  }, -0.5);
 
   return (
-    <group ref={group}>
-      <primitive object={clonedScene} />
-      {username && (
-        <Billboard position={[0, 2.4, 0]}>
-          <Text
-            font="/fonts/Minecraft-Regular.ttf"
-            fontSize={0.18}
-            color="#ffe16b"
-            anchorX="center"
-            anchorY="bottom"
-            outlineWidth={0.012}
-            outlineColor="#1a1a1a"
-          >
-            {username}
-          </Text>
-        </Billboard>
-      )}
-      {showBubble && (
-        <Billboard position={[0, 2.8, 0]}>
-          <Text
-            font="/fonts/Minecraft-Regular.ttf"
-            fontSize={0.14}
-            color="#ffffff"
-            anchorX="center"
-            anchorY="bottom"
-            outlineWidth={0.01}
-            outlineColor="#333333"
-            maxWidth={2}
-            textAlign="center"
-          >
-            {data.chatBubble}
-          </Text>
-        </Billboard>
-      )}
+    <group ref={group} visible={false}>
+      <Avatar pose={pose} character={peer.character} />
+      <sprite ref={tag} scale={[2.8, 0.35, 1]}>
+        <spriteMaterial map={texture} transparent depthWrite={false} />
+      </sprite>
     </group>
   );
 }
