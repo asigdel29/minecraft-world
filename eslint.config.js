@@ -5,8 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  // `public/` holds vendored, pre-minified assets (e.g. the Basis transcoder)
-  // and `dist/` is build output; neither should be linted as project source.
+  // Keep static assets and generated output outside source linting.
   { ignores: ['dist', 'public/**', '.wrangler/**', 'playwright-report/**', 'test-results/**'] },
   {
     files: ['scripts/*.mjs'],

@@ -5,6 +5,9 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [
+    { "source": "/:ride(arcade|factory|fortune|graveyard|hardware|launches|library)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -16,7 +19,7 @@
       ]
     },
     {
-      "source": "/(fonts|basis|draco)/(.*)",
+      "source": "/fonts/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -25,7 +28,7 @@
       ]
     },
     {
-      "source": "/(models|audio|cubemap|images|media)/(.*)",
+      "source": "/(images|media)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
